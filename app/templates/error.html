@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+  <section class="panel narrow center">
+    <h1>{{ title }}</h1>
+    <p>{{ text }}</p>
+    <a class="btn" href="{{ url_for('properties.list_properties') }}">Back to search</a>
+  </section>
+{% endblock %}

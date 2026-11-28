@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field_error %}
+{% block title %}Price estimate{% endblock %}
+{% block content %}
+  <h1>AI price estimate</h1>
+  <p class="muted">Enter the characteristics of a property in Munich and get an estimated
+     market price from our machine-learning model.</p>
+
+  <div class="form-layout">
+    <form method="post" class="form panel" novalidate>
+      <label>District *
+        <select name="district" required>
+          <option value="">-- choose --</option>
+          {% for d in districts %}
+            <option value="{{ d }}" {% if values.get('district') == d %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+        {{ field_error(errors, 'district') }}
+      </label>
+      <label>Property type *
+        <select name="property_type" required>
+          <option value="">-- choose --</option>
+          {% for t in property_types %}
+            <option value="{{ t }}" {% if values.get('property_type') == t %}selected{% endif %}>{{ t|capitalize }}</option>
+          {% endfor %}
+        </select>
+        {{ field_error(errors, 'property_type') }}
+      </label>
+      <div class="row">
+        <label>Area (m²) *
+          <input name="area_sqm" type="number" min="10" max="1000" value="{{ values.get('area_sqm', '') }}" required>
+          {{ field_error(errors, 'area_sqm') }}
+        </label>
+        <label>Rooms *
+          <input name="rooms" type="number" min="1" max="20" value="{{ values.get('rooms', '') }}" required>
+          {{ field_error(errors, 'rooms') }}
+        </label>
+        <label>Year built *
+          <input name="year_built" type="number" min="1800" value="{{ values.get('year_built', '') }}" required>
+          {{ field_error(errors, 'year_built') }}
+        </label>
+      </div>
+      <button type="submit" class="btn" {% if not model_ready %}disabled{% endif %}>Estimate price</button>
+    </form>
+
+    <aside class="panel estimate-side">
+      {% if not model_ready %}
+        <p>The price model has not been trained yet. Run <code>python ml/train_model.py</code>.</p>
+      {% elif result %}
+        <span class="label">Estimated market price</span>
+        <strong class="price estimate big">{{ result.price|euro }}</strong>
+        <p class="muted">≈ {{ result.per_sqm|euro }} per m²</p>
+        <p class="muted small">The estimate comes from a Random Forest model trained on
+           Munich property data. It is a reference value, not a professional valuation.</p>
+      {% else %}
+        <span class="label">Estimated market price</span>
+        <strong class="price estimate big">-</strong>
+        <p class="muted">Fill in the form to get an estimate.</p>
+      {% endif %}
+    </aside>
+  </div>
+{% endblock %}

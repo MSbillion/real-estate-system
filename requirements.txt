@@ -1,0 +1,8 @@
+# Pinned versions so the project installs the same way on any machine.
+# All versions are compatible with Python 3.9+.
+
+Flask==3.0.3          # web framework (routes, templates, sessions)
+scikit-learn==1.5.2   # machine-learning library for the price model
+pandas==2.2.3         # loading and cleaning the dataset
+numpy==2.0.2          # numerical arrays (used by pandas / scikit-learn)
+joblib==1.4.2         # saving / loading the trained model to a file

@@ -1,0 +1,72 @@
+# Web-based Real Estate Search and Sales Management System with AI Property Price Estimation
+
+Final project: Mohamed Osman Ahmed Osman Mohamed (PI23E), Vilniaus kolegija.
+
+Flask + SQLite web application for searching Munich property listings, managing
+listings and client enquiries, and estimating property prices with a
+scikit-learn Random Forest model.
+
+## Setup
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+
+python ml/generate_dataset.py   # creates ml/data/properties.csv (500 synthetic Munich rows)
+python ml/train_model.py        # trains the model -> ml/models/model.pkl
+python scripts/init_db.py       # creates instance/real_estate.db with demo data + AI estimates
+python run.py                   # open http://127.0.0.1:5000  (Mac: PORT=5001 python run.py)
+```
+
+Run the tests:
+
+```bash
+python -m unittest -v
+```
+
+Demo agent accounts (development only) are defined in `scripts/init_db.py` → `DEMO_USERS`.
+
+## Project structure
+
+```
+run.py                    starts the development server
+config.py                 settings: secret key, database, dataset and model paths
+requirements.txt          pinned library versions
+app/
+  __init__.py             application factory (create_app), blueprints, error pages
+  db.py                   data-access layer: ALL SQL queries
+  schema.sql              tables (users, properties, enquiries), constraints, indexes
+  constants.py            districts, property types, statuses
+  validation.py           server-side validation of all forms
+  price_model.py          PriceModel class: loads model.pkl once, predict()
+  routes/                 main, auth, properties, enquiries, estimate
+  templates/              HTML pages (Jinja2)
+  static/css/style.css    stylesheet
+  static/js/live_estimate.js   live AI estimate on the add/edit form
+ml/
+  generate_dataset.py     generates the synthetic Munich dataset
+  train_model.py          trains + evaluates the models, saves the best one
+  data/properties.csv     the dataset
+  models/model.pkl        the trained model
+scripts/init_db.py        creates the database with demo data
+tests/test_app.py         28 automated tests, named after the requirements (FR/NFR)
+```
+
+## The price model
+
+* **Dataset:** 500 synthetic Munich properties generated from documented
+  assumptions (district price level, type, building age, rooms, ±8% noise),
+  see `ml/generate_dataset.py`.
+* **Features:** district, area_sqm, rooms, property_type, year_built.
+* **Target:** price per m² (final price = predicted price per m² × area).
+* **Models compared:** Linear Regression (baseline) and Random Forest;
+  the one with the lowest mean percentage error is saved.
+* **Result on the 20% test set:** Random Forest: R² 0.93, mean absolute
+  error ≈ €99,000, mean error 8.4%.
+
+## Requirements covered
+
+FR-1 browse · FR-2 search/filter (city, district, type, rooms, price) · FR-3 details ·
+FR-4 price estimate · FR-5 send enquiry · FR-6 login · FR-7/8/9 add/edit/delete ·
+FR-10 view enquiries · FR-11 estimate next to asking price · FR-12 train model

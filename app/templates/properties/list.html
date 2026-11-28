@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_macros.html" import price_comparison %}
+{% block title %}Search{% endblock %}
+{% block content %}
+  <h1>Search properties</h1>
+
+  {#
+    The search form uses GET, so the filters appear in the URL
+    (e.g. /properties/?district=Schwabing&min_rooms=3). Results can then be
+    bookmarked or shared, and the back button works.
+  #}
+  <form method="get" class="filters panel">
+    <label>City
+      <select name="city">
+        <option value="">Any</option>
+        {% for c in cities %}
+          <option value="{{ c }}" {% if filters.city|lower == c|lower %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>District
+      <select name="district">
+        <option value="">Any</option>
+        {% for d in districts %}
+          <option value="{{ d }}" {% if filters.district == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Type
+      <select name="type">
+        <option value="">Any</option>
+        {% for t in property_types %}
+          <option value="{{ t }}" {% if filters.type == t %}selected{% endif %}>{{ t|capitalize }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Min rooms
+      <input type="number" name="min_rooms" min="1" value="{{ filters.min_rooms|num }}">
+    </label>
+    <label>Min price (€)
+      <input type="number" name="min_price" min="0" step="10000" value="{{ filters.min_price|num }}">
+    </label>
+    <label>Max price (€)
+      <input type="number" name="max_price" min="0" step="10000" value="{{ filters.max_price|num }}">
+    </label>
+    <label>Status
+      <select name="status">
+        <option value="">Any</option>
+        {% for s in statuses %}
+          <option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ status_labels[s] }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Sort by
+      <select name="sort">
+        {% for key, (label, _) in sort_options.items() %}
+          <option value="{{ key }}" {% if filters.sort == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="filter-buttons">
+      <button type="submit" class="btn">Search</button>
+      <a href="{{ url_for('properties.list_properties') }}">Reset</a>
+    </div>
+  </form>
+
+  <p class="muted">{{ properties|length }} result{{ "" if properties|length == 1 else "s" }}</p>
+
+  {% if properties %}
+    <div class="cards">
+      {% for p in properties %}
+        <a class="card" href="{{ url_for('properties.detail', property_id=p.id) }}">
+          <div class="card-photo type-{{ p.property_type }}">
+            <span class="status status-{{ p.status }}">{{ status_labels[p.status] }}</span>
+          </div>
+          <div class="card-body">
+            <p class="card-location">{{ p.district }}, {{ p.city }}</p>
+            <h2 class="card-title">{{ p.title }}</h2>
+            <p class="card-facts">{{ p.area_sqm|num }} m² · {{ p.rooms }} room{{ "" if p.rooms == 1 else "s" }} ·
+               {{ p.property_type|capitalize }} · {{ p.year_built }}</p>
+            <p class="card-price">{{ p.price|euro }}</p>
+            <p class="card-estimate">AI estimate: {{ p.estimated_price|euro }}</p>
+            {{ price_comparison(p.price, p.estimated_price) }}
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="panel">No properties match your search. Try removing some filters.</p>
+  {% endif %}
+{% endblock %}

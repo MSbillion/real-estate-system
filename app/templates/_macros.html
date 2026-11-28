@@ -1,0 +1,24 @@
+{#
+  Reusable pieces of HTML (Jinja macros), imported by other templates with:
+    {% from "_macros.html" import price_comparison, field_error %}
+#}
+
+{# Asking price vs. the model's estimate (report, FR-11).
+   Within +/-5% counts as "in line". #}
+{% macro price_comparison(price, estimate) %}
+  {% if estimate %}
+    {% set diff = (price - estimate) / estimate * 100 %}
+    {% if diff > 5 %}
+      <span class="badge badge-high">{{ diff|round|int }}% above estimate</span>
+    {% elif diff < -5 %}
+      <span class="badge badge-low">{{ (-diff)|round|int }}% below estimate</span>
+    {% else %}
+      <span class="badge badge-fair">In line with estimate</span>
+    {% endif %}
+  {% endif %}
+{% endmacro %}
+
+{# Error message under a form field #}
+{% macro field_error(errors, field) %}
+  {% if errors[field] %}<span class="error">{{ errors[field] }}</span>{% endif %}
+{% endmacro %}

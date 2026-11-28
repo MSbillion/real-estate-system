@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+  <section class="hero">
+    <h1>Find your home in Munich</h1>
+    <p>Search listings across {{ stats.districts }} districts, and check every asking
+       price against an independent AI estimate.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('properties.list_properties') }}">Search properties</a>
+      <a class="btn btn-secondary" href="{{ url_for('estimate.estimate') }}">Estimate a price</a>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><strong>{{ stats.total }}</strong><span>Listings</span></div>
+    <div class="stat"><strong>{{ stats.for_sale }}</strong><span>For sale</span></div>
+    <div class="stat"><strong>{{ stats.sold }}</strong><span>Sold</span></div>
+  </section>
+{% endblock %}

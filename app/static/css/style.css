@@ -1,0 +1,171 @@
+/* ==========================================================================
+   Munich Homes - stylesheet
+   Simple and consistent (report, NFR-1). Colours are defined once as
+   variables so the whole look can be changed in one place.
+   ========================================================================== */
+:root {
+  --primary: #1f5f8b;
+  --primary-dark: #174a6c;
+  --accent: #0f8a5f;          /* AI estimate */
+  --danger: #b3261e;
+  --text: #1d2430;
+  --muted: #5f6b7a;
+  --border: #dde3ea;
+  --bg: #f5f7fa;
+  --panel: #ffffff;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(20, 30, 50, 0.08);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.5;
+}
+a { color: var(--primary); }
+h1 { font-size: 1.7rem; margin: 0.6em 0 0.4em; }
+h2 { font-size: 1.2rem; }
+.container { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.center { text-align: center; }
+
+/* ---------- Header / footer ---------- */
+.site-header { background: var(--panel); border-bottom: 1px solid var(--border); }
+.nav { display: flex; align-items: center; justify-content: space-between;
+       flex-wrap: wrap; gap: 12px; padding-top: 12px; padding-bottom: 12px; }
+.brand { font-size: 1.3rem; font-weight: 700; color: var(--text); text-decoration: none; }
+.brand span { color: var(--primary); }
+.nav-links { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.nav-links a { text-decoration: none; }
+.nav-user { color: var(--muted); font-size: 0.9rem; }
+.site-footer { color: var(--muted); font-size: 0.85rem; padding-top: 32px; padding-bottom: 32px; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-block; background: var(--primary); color: #fff; border: 0;
+  border-radius: 8px; padding: 9px 18px; font-size: 0.95rem; cursor: pointer;
+  text-decoration: none;
+}
+.btn:hover { background: var(--primary-dark); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-secondary { background: #e7eef5; color: var(--primary); }
+.btn-secondary:hover { background: #d8e4ef; }
+.btn-danger { background: var(--danger); }
+.btn-small { padding: 5px 12px; font-size: 0.9rem; }
+.nav-links a.btn { color: #fff; }
+.btn-block { width: 100%; }
+.link-danger { background: none; border: 0; color: var(--danger); cursor: pointer;
+               padding: 0; font: inherit; text-decoration: underline; }
+
+/* ---------- Panels, messages ---------- */
+.panel { background: var(--panel); border: 1px solid var(--border);
+         border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+.narrow { max-width: 420px; margin: 32px auto; }
+.flash { background: #e8f2fb; border: 1px solid #b9d6ef; border-radius: 8px;
+         padding: 10px 14px; margin: 16px 0; }
+.error { display: block; color: var(--danger); font-size: 0.85rem; margin-top: 2px; }
+
+/* ---------- Home ---------- */
+.hero { padding: 48px 0 24px; }
+.hero h1 { font-size: 2.3rem; margin-bottom: 8px; }
+.hero p { font-size: 1.1rem; color: var(--muted); max-width: 620px; }
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 24px 0; }
+.stat { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+        padding: 20px; text-align: center; }
+.stat strong { display: block; font-size: 2rem; color: var(--primary); }
+.stat span { color: var(--muted); }
+
+/* ---------- Forms ---------- */
+.form label { display: block; margin-bottom: 14px; font-weight: 500; font-size: 0.95rem; }
+input, select, textarea {
+  display: block; width: 100%; margin-top: 4px; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 8px; font: inherit; background: #fff;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid #9cc3e4; border-color: var(--primary); }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0 16px; }
+.actions { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+.form-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start; }
+.estimate-side { position: sticky; top: 16px; }
+
+/* ---------- Search filters ---------- */
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+           gap: 12px; align-items: end; margin-bottom: 12px; }
+.filters label { font-size: 0.85rem; color: var(--muted); }
+.filter-buttons { display: flex; gap: 12px; align-items: center; }
+
+/* ---------- Listing cards ---------- */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+        overflow: hidden; text-decoration: none; color: inherit; box-shadow: var(--shadow);
+        transition: transform 0.15s, box-shadow 0.15s; }
+.card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(20, 30, 50, 0.12); }
+.card-body { padding: 14px 16px 16px; }
+.card-location { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.card-title { font-size: 1.05rem; margin: 4px 0; }
+.card-facts { color: var(--muted); font-size: 0.88rem; margin: 0 0 8px; }
+.card-price { font-size: 1.3rem; font-weight: 700; margin: 0; }
+.card-estimate { color: var(--accent); font-size: 0.9rem; margin: 2px 0 6px; }
+
+/* Photo area: no real photos yet, so a colour per property type */
+.card-photo, .detail-photo { position: relative; height: 150px;
+  background: linear-gradient(135deg, #9fc1dd, #5f8fb7); }
+.detail-photo { height: 260px; border-radius: var(--radius); }
+.type-house     { background: linear-gradient(135deg, #b5d3a8, #6f9e62); }
+.type-penthouse { background: linear-gradient(135deg, #d8c3a5, #a7825a); }
+.type-studio    { background: linear-gradient(135deg, #c7b8dc, #8b74b0); }
+
+/* ---------- Status labels and price badges ---------- */
+.status { display: inline-block; font-size: 0.78rem; font-weight: 600; padding: 3px 9px;
+          border-radius: 999px; background: #fff; }
+.card-photo .status, .detail-photo .status { position: absolute; top: 10px; left: 10px; }
+.status-for_sale { color: var(--accent); }
+.status-reserved { color: #a35d00; }
+.status-sold     { color: var(--danger); }
+.badge { display: inline-block; font-size: 0.78rem; padding: 2px 8px; border-radius: 6px; }
+.badge-high { background: #fdecea; color: var(--danger); }
+.badge-low  { background: #e6f4ea; color: var(--accent); }
+.badge-fair { background: #eef1f5; color: var(--muted); }
+
+/* ---------- Details page ---------- */
+.detail-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 28px; align-items: start; }
+.price-box { display: flex; flex-wrap: wrap; gap: 28px; align-items: center;
+             background: var(--panel); border: 1px solid var(--border);
+             border-radius: var(--radius); padding: 14px 18px; margin: 12px 0 16px; }
+.label { display: block; color: var(--muted); font-size: 0.85rem; }
+.price { font-size: 1.5rem; }
+.price.estimate { color: var(--accent); }
+.price.big { display: block; font-size: 2.2rem; margin: 4px 0; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.actions form { display: inline; }
+.enquiry-box { position: sticky; top: 16px; }
+
+/* ---------- Tables (management page) ---------- */
+.page-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--border);
+              border-radius: var(--radius); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { background: #f0f3f7; font-weight: 600; white-space: nowrap; }
+td:first-child { min-width: 200px; }
+.row-actions { white-space: nowrap; }
+.row-actions form { display: inline; margin-left: 10px; }
+
+/* ---------- Enquiries ---------- */
+.enquiry { margin-bottom: 14px; }
+.enquiry-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.enquiry-message { white-space: pre-line; }
+
+/* ---------- Phones and small screens ---------- */
+@media (max-width: 760px) {
+  .form-layout, .detail-layout { grid-template-columns: 1fr; }
+  .estimate-side, .enquiry-box { position: static; }
+  .hero h1 { font-size: 1.8rem; }
+  .stats { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import price_comparison, field_error %}
+{% block title %}{{ prop.title }}{% endblock %}
+{% block content %}
+  <p><a href="{{ url_for('properties.list_properties') }}">← Back to search</a></p>
+
+  <div class="detail-layout">
+    <article>
+      <div class="detail-photo type-{{ prop.property_type }}">
+        <span class="status status-{{ prop.status }}">{{ status_labels[prop.status] }}</span>
+      </div>
+      <p class="card-location">{{ prop.district }}, {{ prop.city }}</p>
+      <h1>{{ prop.title }}</h1>
+
+      <div class="price-box">
+        <div>
+          <span class="label">Asking price</span>
+          <strong class="price">{{ prop.price|euro }}</strong>
+        </div>
+        <div>
+          <span class="label">AI estimate</span>
+          <strong class="price estimate">{{ prop.estimated_price|euro }}</strong>
+        </div>
+        <div>{{ price_comparison(prop.price, prop.estimated_price) }}</div>
+      </div>
+
+      <p>{{ prop.description or "" }}</p>
+
+      <dl class="facts">
+        <dt>Address</dt>    <dd>{{ prop.address or "-" }}</dd>
+        <dt>District</dt>   <dd>{{ prop.district }}</dd>
+        <dt>Type</dt>       <dd>{{ prop.property_type|capitalize }}</dd>
+        <dt>Area</dt>       <dd>{{ prop.area_sqm|num }} m²</dd>
+        <dt>Rooms</dt>      <dd>{{ prop.rooms }}</dd>
+        <dt>Year built</dt> <dd>{{ prop.year_built }}</dd>
+        <dt>Price per m²</dt><dd>{{ (prop.price / prop.area_sqm)|euro }}</dd>
+        <dt>Listed by</dt>  <dd>{{ prop.created_by_name or "(deleted user)" }}</dd>
+      </dl>
+
+      {# Edit/Delete only for the owner or an admin (checked again on the server) #}
+      {% if can_modify %}
+        <div class="actions">
+          <a class="btn btn-secondary" href="{{ url_for('properties.edit', property_id=prop.id) }}">Edit</a>
+          <form method="post" action="{{ url_for('properties.delete', property_id=prop.id) }}"
+                onsubmit="return confirm('Delete this property? This cannot be undone.');">
+            <button type="submit" class="btn btn-danger">Delete</button>
+          </form>
+        </div>
+      {% endif %}
+    </article>
+
+    {# Enquiry form (report, FR-5) #}
+    <aside class="panel enquiry-box">
+      <h2>Interested? Contact the agent</h2>
+      <form method="post" action="{{ url_for('enquiries.create', property_id=prop.id) }}" class="form">
+        <label>Name *
+          <input name="name" value="{{ enquiry_values.get('name', '') }}" maxlength="100" required>
+          {{ field_error(enquiry_errors, 'name') }}
+        </label>
+        <label>E-mail *
+          <input name="email" type="email" value="{{ enquiry_values.get('email', '') }}" required>
+          {{ field_error(enquiry_errors, 'email') }}
+        </label>
+        <label>Phone
+          <input name="phone" type="tel" value="{{ enquiry_values.get('phone', '') }}">
+          {{ field_error(enquiry_errors, 'phone') }}
+        </label>
+        <label>Message *
+          <textarea name="message" rows="4" maxlength="2000" required>{{ enquiry_values.get('message', 'Hello, I am interested in this property. Is a viewing possible?') }}</textarea>
+          {{ field_error(enquiry_errors, 'message') }}
+        </label>
+        <button type="submit" class="btn btn-block">Send enquiry</button>
+      </form>
+    </aside>
+  </div>
+{% endblock %}

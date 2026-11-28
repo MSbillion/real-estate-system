@@ -1,0 +1,241 @@
+"""
+Automated tests for the whole system.
+
+Run from the project root:
+    python -m unittest -v
+
+Each test gets a FRESH temporary copy of the demo database, so tests never
+change the real data and do not depend on each other. Tests that need the
+AI model are skipped if ml/models/model.pkl has not been trained yet.
+
+The test names refer to the requirements in the report (FR-x, NFR-x).
+"""
+import os
+import re
+import tempfile
+import unittest
+
+from config import Config
+from app import create_app
+from app.price_model import PriceModel
+from scripts.init_db import create_demo_database
+
+MODEL_READY = os.path.exists(Config.MODEL_PATH)
+
+
+class TestConfig(Config):
+    TESTING = True
+    DATABASE = os.path.join(tempfile.mkdtemp(), "test.db")
+
+
+class SystemTests(unittest.TestCase):
+
+    def setUp(self):
+        create_demo_database(TestConfig.DATABASE, Config.MODEL_PATH)
+        self.app = create_app(TestConfig)
+        self.client = self.app.test_client()
+
+    # ---------- helpers ----------
+    def login(self, username="admin", password="admin123"):
+        return self.client.post("/auth/login",
+                                data={"username": username, "password": password})
+
+    def result_count(self, url):
+        html = self.client.get(url).get_data(as_text=True)
+        return int(re.search(r"(\d+) results?", html).group(1))
+
+    def valid_property(self, **changes):
+        data = dict(title="Test flat", description="", city="munich", district="Schwabing",
+                    address="Teststraße 1", property_type="apartment", area_sqm="70",
+                    rooms="3", year_built="2000", price="650000", status="for_sale")
+        data.update(changes)
+        return data
+
+    # ---------- FR-1 / FR-2: browse, search and filter ----------
+    def test_fr1_browse_all_listings(self):
+        self.assertEqual(self.result_count("/properties/"), 10)
+
+    def test_fr2_filters(self):
+        self.assertEqual(self.result_count("/properties/?district=Schwabing"), 1)
+        self.assertEqual(self.result_count("/properties/?type=house"), 2)
+        self.assertEqual(self.result_count("/properties/?min_rooms=5"), 3)
+        self.assertEqual(self.result_count("/properties/?min_price=500000&max_price=800000"), 3)
+        self.assertEqual(self.result_count("/properties/?city=munich"), 10)  # case-insensitive
+        self.assertEqual(self.result_count("/properties/?district=Giesing&type=apartment"), 1)
+
+    def test_fr2_sorting(self):
+        html = self.client.get("/properties/?sort=price_desc").get_data(as_text=True)
+        self.assertLess(html.index("Penthouse with Alps view"), html.index("Compact studio"))
+
+    def test_fr2_invalid_input_is_ignored(self):
+        response = self.client.get("/properties/?min_price=abc&type=castle&sort=DROP+TABLE")
+        self.assertEqual(response.status_code, 200)
+
+    def test_nfr3_sql_injection_has_no_effect(self):
+        self.assertEqual(self.result_count("/properties/?city=x'+OR+'1'='1"), 0)
+        self.assertEqual(self.result_count("/properties/"), 10)
+
+    # ---------- FR-3 / NFR-7: details and missing records ----------
+    def test_fr3_details_page(self):
+        html = self.client.get("/properties/1").get_data(as_text=True)
+        self.assertIn("Amalienstraße 40", html)
+        self.assertIn("AI estimate", html)
+        self.assertIn("Send enquiry", html)
+
+    def test_nfr7_missing_listing_shows_clear_message(self):
+        response = self.client.get("/properties/999")
+        self.assertEqual(response.status_code, 404)
+        self.assertIn("does not exist", response.get_data(as_text=True))
+
+    # ---------- FR-4 / FR-11 / FR-12: AI price estimation ----------
+    @unittest.skipUnless(MODEL_READY, "model not trained")
+    def test_fr4_estimate_page(self):
+        response = self.client.post("/estimate/", data=dict(
+            district="Schwabing", property_type="apartment",
+            area_sqm="80", rooms="3", year_built="2000"))
+        self.assertIn("Estimated market price", response.get_data(as_text=True))
+        self.assertRegex(response.get_data(as_text=True), r"€ \d{3},\d{3}")
+
+    def test_fr4_estimate_page_validation(self):
+        response = self.client.post("/estimate/", data=dict(
+            district="Nowhere", property_type="castle", area_sqm="-5", rooms="x", year_built="3000"))
+        html = response.get_data(as_text=True)
+        for message in ["Choose a district", "Choose a property type",
+                        "Area must be", "Rooms must be", "Year must be"]:
+            self.assertIn(message, html)
+
+    @unittest.skipUnless(MODEL_READY, "model not trained")
+    def test_fr4_estimate_api(self):
+        response = self.client.get("/estimate/api?district=Pasing&area_sqm=70&rooms=3"
+                                   "&property_type=apartment&year_built=1995")
+        self.assertEqual(response.status_code, 200)
+        self.assertGreater(response.get_json()["estimated_price"], 100000)
+        self.assertEqual(self.client.get("/estimate/api?district=Pasing").status_code, 400)
+
+    @unittest.skipUnless(MODEL_READY, "model not trained")
+    def test_fr12_model_is_sensible(self):
+        """Basic sanity checks on the trained model's behaviour."""
+        model = PriceModel(Config.MODEL_PATH)
+        small = model.predict("Schwabing", 50, 2, "apartment", 2000)
+        large = model.predict("Schwabing", 120, 4, "apartment", 2000)
+        central = model.predict("Altstadt", 80, 3, "apartment", 2000)
+        outer = model.predict("Perlach", 80, 3, "apartment", 2000)
+        self.assertGreater(large, small)        # bigger flat costs more
+        self.assertGreater(central, outer)      # central district costs more
+
+    @unittest.skipUnless(MODEL_READY, "model not trained")
+    def test_fr11_estimate_saved_with_new_listing(self):
+        self.login()
+        self.client.post("/properties/new", data=self.valid_property())
+        html = self.client.get("/properties/11").get_data(as_text=True)
+        self.assertRegex(html, r'class="price estimate">€ \d{3},\d{3}')
+
+    # ---------- FR-5 / FR-10: enquiries ----------
+    def test_fr5_send_enquiry(self):
+        response = self.client.post("/enquiries/property/1", data=dict(
+            name="Max Muster", email="max@example.com", phone="+49 89 123456",
+            message="Viewing on Friday?"), follow_redirects=True)
+        self.assertIn("Your enquiry was sent", response.get_data(as_text=True))
+
+    def test_fr5_enquiry_validation(self):
+        response = self.client.post("/enquiries/property/1", data=dict(
+            name="", email="not-an-email", phone="abc", message=""))
+        html = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 400)
+        for message in ["enter your name", "valid e-mail", "Phone may contain", "write a message"]:
+            self.assertIn(message, html)
+        self.assertIn('value="not-an-email"', html)          # typed value is kept
+
+    def test_fr10_admin_sees_all_enquiries(self):
+        self.login()
+        html = self.client.get("/enquiries/").get_data(as_text=True)
+        self.assertIn("3 in total", html)
+
+    def test_fr10_agent_sees_only_own_enquiries(self):
+        self.login("agent", "agent123")
+        html = self.client.get("/enquiries/").get_data(as_text=True)
+        self.assertIn("1 in total", html)                     # only the studio enquiry
+        self.assertIn("Lukas Schmidt", html)
+        self.assertNotIn("Anna Weber", html)
+
+    def test_fr10_enquiries_need_login(self):
+        response = self.client.get("/enquiries/")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/auth/login", response.headers["Location"])
+
+    # ---------- FR-6 / NFR-3: authentication ----------
+    def test_fr6_login_and_logout(self):
+        response = self.login()
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/properties/manage", response.headers["Location"])
+        self.client.get("/auth/logout")
+        self.assertEqual(self.client.get("/properties/manage").status_code, 302)
+
+    def test_fr6_wrong_password_rejected(self):
+        response = self.login("admin", "wrong")
+        self.assertIn("Invalid username or password", response.get_data(as_text=True))
+
+    def test_nfr3_open_redirect_blocked(self):
+        response = self.client.post("/auth/login?next=//evil.com",
+                                    data={"username": "admin", "password": "admin123"})
+        self.assertNotIn("evil.com", response.headers["Location"])
+
+    def test_nfr3_passwords_are_hashed(self):
+        from app.db import get_connection
+        conn = get_connection(TestConfig.DATABASE)
+        stored = conn.execute("SELECT password_hash FROM users WHERE username='admin'").fetchone()[0]
+        conn.close()
+        self.assertNotEqual(stored, "admin123")
+        self.assertTrue(stored.startswith("pbkdf2:sha256"))
+
+    # ---------- FR-7 / FR-8 / FR-9: manage listings ----------
+    def test_fr7_add_listing(self):
+        self.login("agent", "agent123")
+        response = self.client.post("/properties/new", data=self.valid_property())
+        self.assertIn("/properties/11", response.headers["Location"])
+        html = self.client.get("/properties/11").get_data(as_text=True)
+        self.assertIn("Munich", html)                         # "munich" -> "Munich"
+        self.assertIn("agent", html)
+
+    def test_nfr6_invalid_listing_not_saved(self):
+        self.login()
+        response = self.client.post("/properties/new", data=self.valid_property(
+            title="", price="-5", rooms="abc", district="Nowhere", year_built="3000"))
+        html = response.get_data(as_text=True)
+        for message in ["Title is required", "Price must be", "Rooms must be",
+                        "Choose a district", "Year must be"]:
+            self.assertIn(message, html)
+        self.assertEqual(self.result_count("/properties/"), 10)
+
+    def test_fr8_edit_own_listing(self):
+        self.login("agent", "agent123")
+        response = self.client.post("/properties/3/edit",
+                                    data=self.valid_property(price="410000", status="sold"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("€ 410,000", self.client.get("/properties/3").get_data(as_text=True))
+
+    def test_fr8_agent_cannot_edit_others_listing(self):
+        self.login("agent", "agent123")
+        self.assertEqual(self.client.get("/properties/1/edit").status_code, 403)
+        self.assertEqual(self.client.post("/properties/1/delete").status_code, 403)
+
+    def test_fr9_delete_listing_and_its_enquiries(self):
+        self.login()
+        self.client.post("/properties/1/delete")
+        self.assertEqual(self.client.get("/properties/1").status_code, 404)
+        self.assertIn("2 in total", self.client.get("/enquiries/").get_data(as_text=True))
+
+    def test_fr9_delete_requires_post(self):
+        self.login()
+        self.assertEqual(self.client.get("/properties/1/delete").status_code, 405)
+
+    def test_management_page_shows_only_own_listings(self):
+        self.login("agent", "agent123")
+        html = self.client.get("/properties/manage").get_data(as_text=True)
+        self.assertIn("My listings", html)
+        self.assertIn("Compact studio", html)
+        self.assertNotIn("Penthouse with Alps view", html)
+
+
+if __name__ == "__main__":
+    unittest.main()

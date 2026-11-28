@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import price_comparison %}
+{% block title %}Manage listings{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1>{{ "All listings" if g.user.role == "admin" else "My listings" }}</h1>
+    <a class="btn" href="{{ url_for('properties.create') }}">+ Add property</a>
+  </div>
+
+  {% if properties %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Title</th><th>District</th><th>Type</th><th>Area</th><th>Rooms</th>
+              <th>Asking price</th><th>AI estimate</th><th>Status</th><th>Enquiries</th>
+              {% if g.user.role == "admin" %}<th>Agent</th>{% endif %}<th></th></tr>
+        </thead>
+        <tbody>
+          {% for p in properties %}
+            <tr>
+              <td><a href="{{ url_for('properties.detail', property_id=p.id) }}">{{ p.title }}</a></td>
+              <td>{{ p.district }}</td>
+              <td>{{ p.property_type|capitalize }}</td>
+              <td>{{ p.area_sqm|num }} m²</td>
+              <td>{{ p.rooms }}</td>
+              <td>{{ p.price|euro }}</td>
+              <td>{{ p.estimated_price|euro }}<br>{{ price_comparison(p.price, p.estimated_price) }}</td>
+              <td><span class="status status-{{ p.status }}">{{ status_labels[p.status] }}</span></td>
+              <td>{{ p.enquiry_count }}</td>
+              {% if g.user.role == "admin" %}<td>{{ p.created_by_name or "-" }}</td>{% endif %}
+              <td class="row-actions">
+                <a href="{{ url_for('properties.edit', property_id=p.id) }}">Edit</a>
+                <form method="post" action="{{ url_for('properties.delete', property_id=p.id) }}"
+                      onsubmit="return confirm('Delete this property? This cannot be undone.');">
+                  <button type="submit" class="link-danger">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="panel">You have no listings yet. <a href="{{ url_for('properties.create') }}">Add your first property.</a></p>
+  {% endif %}
+{% endblock %}

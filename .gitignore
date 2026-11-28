@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+instance/*.db
+.DS_Store
+
+# local settings and secrets
+.env
+.env.*
+instance/

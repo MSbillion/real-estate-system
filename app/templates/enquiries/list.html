@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Enquiries{% endblock %}
+{% block content %}
+  <h1>Client enquiries</h1>
+  <p class="muted">
+    {{ "All enquiries received by the agency." if g.user.role == "admin"
+       else "Enquiries about your listings." }}
+    {{ enquiries|length }} in total.
+  </p>
+
+  {% for e in enquiries %}
+    <article class="panel enquiry">
+      <div class="enquiry-head">
+        <strong>{{ e.name }}</strong>
+        <span class="muted">{{ e.created_at }}</span>
+      </div>
+      <p class="muted">
+        About: <a href="{{ url_for('properties.detail', property_id=e.property_id) }}">{{ e.property_title }}</a>
+        ({{ e.property_district }})
+      </p>
+      <p class="enquiry-message">{{ e.message }}</p>
+      <p>
+        <a href="mailto:{{ e.email }}">{{ e.email }}</a>
+        {% if e.phone %} · <a href="tel:{{ e.phone }}">{{ e.phone }}</a>{% endif %}
+      </p>
+    </article>
+  {% else %}
+    <p class="panel">No enquiries yet.</p>
+  {% endfor %}
+{% endblock %}

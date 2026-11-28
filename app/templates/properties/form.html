@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field_error %}
+{#
+  One form used for both "Add" and "Edit".
+  - values: what to show in each field (empty, current DB values, or what
+            the user typed if validation failed)
+  - errors: {field: message} from app/validation.py
+  The box on the right shows a live AI estimate while the agent types
+  (static/js/live_estimate.js), as a reference for the asking price (FR-11).
+#}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+  <h1>{{ title }}</h1>
+
+  <div class="form-layout">
+    <form method="post" class="form panel" id="property-form" novalidate>
+      <label>Title *
+        <input name="title" value="{{ values.get('title') or '' }}" maxlength="120" required>
+        {{ field_error(errors, 'title') }}
+      </label>
+
+      <label>Description
+        <textarea name="description" rows="3">{{ values.get('description') or '' }}</textarea>
+      </label>
+
+      <div class="row">
+        <label>City *
+          <input name="city" value="{{ values.get('city') or '' }}" required>
+          {{ field_error(errors, 'city') }}
+        </label>
+        <label>District *
+          <select name="district" required>
+            <option value="">-- choose --</option>
+            {% for d in districts %}
+              <option value="{{ d }}" {% if values.get('district') == d %}selected{% endif %}>{{ d }}</option>
+            {% endfor %}
+          </select>
+          {{ field_error(errors, 'district') }}
+        </label>
+      </div>
+
+      <label>Address
+        <input name="address" value="{{ values.get('address') or '' }}">
+      </label>
+
+      <div class="row">
+        <label>Type *
+          <select name="property_type" required>
+            <option value="">-- choose --</option>
+            {% for t in property_types %}
+              <option value="{{ t }}" {% if values.get('property_type') == t %}selected{% endif %}>{{ t|capitalize }}</option>
+            {% endfor %}
+          </select>
+          {{ field_error(errors, 'property_type') }}
+        </label>
+        <label>Area (m²) *
+          <input name="area_sqm" type="number" step="1" min="10" value="{{ values.get('area_sqm')|num }}" required>
+          {{ field_error(errors, 'area_sqm') }}
+        </label>
+        <label>Rooms *
+          <input name="rooms" type="number" min="1" max="20" value="{{ values.get('rooms')|num }}" required>
+          {{ field_error(errors, 'rooms') }}
+        </label>
+        <label>Year built *
+          <input name="year_built" type="number" min="1800" value="{{ values.get('year_built')|num }}" required>
+          {{ field_error(errors, 'year_built') }}
+        </label>
+      </div>
+
+      <div class="row">
+        <label>Asking price (€) *
+          <input name="price" type="number" step="1000" min="1000" value="{{ values.get('price')|num }}" required>
+          {{ field_error(errors, 'price') }}
+        </label>
+        <label>Status *
+          <select name="status">
+            {% for s in statuses %}
+              <option value="{{ s }}" {% if values.get('status', 'for_sale') == s %}selected{% endif %}>{{ status_labels[s] }}</option>
+            {% endfor %}
+          </select>
+          {{ field_error(errors, 'status') }}
+        </label>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn">Save</button>
+        <a href="{{ url_for('properties.detail', property_id=prop.id) if prop else url_for('properties.manage') }}">Cancel</a>
+      </div>
+    </form>
+
+    <aside class="panel estimate-side">
+      <span class="label">Suggested AI estimate</span>
+      <strong class="price estimate" id="live-estimate"
+              data-api="{{ url_for('estimate.estimate_api') }}">-</strong>
+      <p class="muted" id="live-estimate-note">
+        {% if model_ready %}Fill in district, type, area, rooms and year to see an estimate.
+        {% else %}The price model has not been trained yet (run ml/train_model.py).{% endif %}
+      </p>
+    </aside>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/live_estimate.js') }}"></script>
+{% endblock %}

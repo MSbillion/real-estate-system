@@ -19,6 +19,9 @@ python scripts/init_db.py       # creates instance/real_estate.db with demo data
 python run.py                   # open http://127.0.0.1:5000  (Mac: PORT=5001 python run.py)
 ```
 
+On a Mac you can also double-click `start_demo.command`. It does all of the
+above and opens the browser at http://127.0.0.1:5001.
+
 Run the tests:
 
 ```bash
@@ -35,7 +38,7 @@ config.py                 settings: secret key, database, dataset and model path
 requirements.txt          pinned library versions
 app/
   __init__.py             application factory (create_app), blueprints, error pages
-  db.py                   data-access layer: ALL SQL queries
+  db.py                   data-access layer: all SQL queries
   schema.sql              tables (users, properties, enquiries), constraints, indexes
   constants.py            districts, property types, statuses
   validation.py           server-side validation of all forms
@@ -51,6 +54,8 @@ ml/
   models/model.pkl        the trained model
 scripts/init_db.py        creates the database with demo data
 tests/test_app.py         28 automated tests, named after the requirements (FR/NFR)
+docs/DEMO_SCRIPT.md       step-by-step demo for the presentation
+start_demo.command        double-click on a Mac to reset the demo data and start the app
 ```
 
 ## The price model

@@ -63,6 +63,11 @@ Now change the district to **Perlach** and estimate again (≈ € 567,000):
 > "Same flat, cheaper district, about € 380,000 less. The model has learned
 > the location effect."
 
+**5b. Market statistics**: *Statistics* in the menu.
+> "This page shows what the model learned: the average price per m² in each
+> district, which characteristics matter most (district about 71%), and the
+> comparison of the two models. Random Forest is in use with 8.4% average error."
+
 ---
 
 ## Part 2: Agent (management side)
@@ -105,7 +110,7 @@ confirm.
 ```bash
 source venv/bin/activate
 python ml/train_model.py          # trains and compares the models (FR-12)
-python -m unittest -v             # 28 automated tests, named after the FRs
+python -m unittest -v             # 31 automated tests, named after the FRs
 ```
 
 Train output to point at:

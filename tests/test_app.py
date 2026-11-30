@@ -236,6 +236,31 @@ class SystemTests(unittest.TestCase):
         self.assertIn("Compact studio", html)
         self.assertNotIn("Penthouse with Alps view", html)
 
+    # ---------- Market statistics page ----------
+    def test_statistics_page_shows_market_and_model(self):
+        html = self.client.get("/statistics/").get_data(as_text=True)
+        self.assertIn("Average price per m² by district", html)
+        self.assertIn("Altstadt", html)
+        if os.path.exists(Config.METRICS_PATH):
+            self.assertIn("Model comparison", html)
+            self.assertIn("Random Forest", html)
+
+    def test_statistics_most_expensive_district_first(self):
+        from app.market_stats import price_levels
+        levels = price_levels(Config.DATASET_PATH, "district")
+        self.assertEqual(len(levels), 12)
+        self.assertEqual(sum(d["count"] for d in levels), 500)
+        prices = [d["price_sqm"] for d in levels]
+        self.assertEqual(prices, sorted(prices, reverse=True))
+
+    def test_statistics_page_works_without_trained_model(self):
+        class NoModelConfig(TestConfig):
+            METRICS_PATH = os.path.join(tempfile.mkdtemp(), "missing.json")
+        client = create_app(NoModelConfig).test_client()
+        response = client.get("/statistics/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("has not been trained yet", response.get_data(as_text=True))
+
 
 if __name__ == "__main__":
     unittest.main()

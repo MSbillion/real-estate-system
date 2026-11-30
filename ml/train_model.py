@@ -21,13 +21,16 @@ Steps:
        - Random Forest        - many decision trees whose answers are
                                 averaged; it handles non-linear effects
                                 such as the "Altbau premium" well
-     The model with the lowest mean percentage error is saved to
-     ml/models/model.pkl with joblib.
+  6. The model with the lowest mean percentage error is saved to
+     ml/models/model.pkl with joblib, and the scores of both models are
+     saved to ml/models/metrics.json for the statistics page.
   7. If the application database exists, update the estimated price of
      every listing with the new model.
 """
+import json
 import os
 import sys
+from datetime import date
 
 import joblib
 import pandas as pd
@@ -102,6 +105,7 @@ def main():
 
     # Which features matter most? (one-hot columns summed per original feature)
     model = best_pipeline.named_steps["model"]
+    per_feature = {}
     if hasattr(model, "feature_importances_"):
         names = best_pipeline.named_steps["preprocess"].get_feature_names_out()
         per_feature = {f: 0.0 for f in FEATURES}
@@ -117,6 +121,21 @@ def main():
     os.makedirs(os.path.dirname(Config.MODEL_PATH), exist_ok=True)
     joblib.dump(best_pipeline, Config.MODEL_PATH)
     print(f"\nSaved {best_name} model to {Config.MODEL_PATH}")
+
+    # The scores of this run, so the website can show them (statistics page)
+    metrics = {
+        "trained_on": date.today().isoformat(),
+        "dataset_rows": len(df),
+        "train_rows": len(X_train),
+        "test_rows": len(X_test),
+        "best_model": best_name,
+        "models": {name: {k: round(float(v), 4) for k, v in scores.items()}
+                   for name, (_, scores) in results.items()},
+        "feature_importance": {f: round(float(v), 4) for f, v in per_feature.items()},
+    }
+    with open(Config.METRICS_PATH, "w") as file:
+        json.dump(metrics, file, indent=2)
+    print(f"Saved the scores to {Config.METRICS_PATH}")
 
     # 7. Update estimates of existing listings
     if os.path.exists(Config.DATABASE):

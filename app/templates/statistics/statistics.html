@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Market statistics{% endblock %}
+{% block content %}
+  <h1>Market statistics</h1>
+  <p class="muted">What the price model learned from the Munich dataset, and how accurate it is.</p>
+
+  {% if metrics %}
+    <div class="stats">
+      <div class="stat"><strong>{{ metrics.dataset_rows }}</strong><span>properties in the dataset</span></div>
+      <div class="stat"><strong>{{ metrics.best_model }}</strong><span>model in use</span></div>
+      <div class="stat">
+        <strong>{{ "%.1f"|format(metrics.models[metrics.best_model].MAPE * 100) }}%</strong>
+        <span>average error on unseen properties</span>
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="stats-grid">
+    {#
+      The bars are plain HTML: each bar's width is its value as a percentage
+      of the largest value, so no chart library is needed and the page also
+      works offline.
+    #}
+    <section class="panel">
+      <h2>Average price per m² by district</h2>
+      {% if districts %}
+        {% set top = districts[0].price_sqm %}
+        {% for d in districts %}
+          <div class="bar-row">
+            <span class="bar-label">{{ d.name }}</span>
+            <span class="bar-track"><span class="bar" style="width: {{ (d.price_sqm / top * 100)|round(1) }}%"></span></span>
+            <span class="bar-value">{{ d.price_sqm|euro }}</span>
+          </div>
+        {% endfor %}
+        <p class="muted small">Based on {{ districts|sum(attribute='count') }} properties in the training dataset.</p>
+      {% else %}
+        <p class="muted">The dataset has not been generated yet.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <h2>What affects the price most</h2>
+      {% if metrics and metrics.importance %}
+        {% set top = metrics.importance[0][1] %}
+        {% for label, share in metrics.importance %}
+          <div class="bar-row">
+            <span class="bar-label">{{ label }}</span>
+            <span class="bar-track"><span class="bar bar-ai" style="width: {{ (share / top * 100)|round(1) }}%"></span></span>
+            <span class="bar-value">{{ "%.1f"|format(share * 100) }}%</span>
+          </div>
+        {% endfor %}
+        <p class="muted small">Feature importance of the {{ metrics.best_model }} model: how much each
+           characteristic contributes to its price per m² prediction.</p>
+      {% else %}
+        <p class="muted">The model has not been trained yet.</p>
+      {% endif %}
+
+      <h2>Average price per m² by type</h2>
+      {% if types %}
+        {% set top = types[0].price_sqm %}
+        {% for t in types %}
+          <div class="bar-row">
+            <span class="bar-label">{{ t.name|capitalize }}</span>
+            <span class="bar-track"><span class="bar" style="width: {{ (t.price_sqm / top * 100)|round(1) }}%"></span></span>
+            <span class="bar-value">{{ t.price_sqm|euro }}</span>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </section>
+  </div>
+
+  {% if metrics %}
+    <h2>Model comparison</h2>
+    <p class="muted">Both models were trained on {{ metrics.train_rows }} properties and tested on
+       {{ metrics.test_rows }} properties they had never seen (trained on {{ metrics.trained_on }}).
+       The model with the lowest average error is used by the system.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Model</th><th>R²</th><th>Mean absolute error</th><th>Average error</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for name, s in metrics.models.items() %}
+            <tr>
+              <td>{{ name }}</td>
+              <td>{{ "%.3f"|format(s.R2) }}</td>
+              <td>{{ s.MAE|euro }}</td>
+              <td>{{ "%.1f"|format(s.MAPE * 100) }}%</td>
+              <td>{% if name == metrics.best_model %}<span class="badge badge-low">In use</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}

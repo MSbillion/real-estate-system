@@ -30,12 +30,14 @@ def create_app(config_class=Config):
     from .routes.properties import bp as properties_bp
     from .routes.enquiries import bp as enquiries_bp
     from .routes.estimate import bp as estimate_bp
+    from .routes.statistics import bp as statistics_bp
 
     app.register_blueprint(main_bp)                                  # /
     app.register_blueprint(auth_bp, url_prefix="/auth")              # /auth/...
     app.register_blueprint(properties_bp, url_prefix="/properties")  # /properties/...
     app.register_blueprint(enquiries_bp, url_prefix="/enquiries")    # /enquiries/...
     app.register_blueprint(estimate_bp, url_prefix="/estimate")      # /estimate/...
+    app.register_blueprint(statistics_bp, url_prefix="/statistics")  # /statistics/
 
     register_error_pages(app)
     register_template_helpers(app)

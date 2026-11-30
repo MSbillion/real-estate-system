@@ -14,7 +14,7 @@ source venv/bin/activate
 pip install -r requirements.txt
 
 python ml/generate_dataset.py   # creates ml/data/properties.csv (500 synthetic Munich rows)
-python ml/train_model.py        # trains the model -> ml/models/model.pkl
+python ml/train_model.py        # trains the model -> ml/models/model.pkl + metrics.json
 python scripts/init_db.py       # creates instance/real_estate.db with demo data + AI estimates
 python run.py                   # open http://127.0.0.1:5000  (Mac: PORT=5001 python run.py)
 ```
@@ -43,7 +43,8 @@ app/
   constants.py            districts, property types, statuses
   validation.py           server-side validation of all forms
   price_model.py          PriceModel class: loads model.pkl once, predict()
-  routes/                 main, auth, properties, enquiries, estimate
+  market_stats.py         numbers for the market statistics page
+  routes/                 main, auth, properties, enquiries, estimate, statistics
   templates/              HTML pages (Jinja2)
   static/css/style.css    stylesheet
   static/js/live_estimate.js   live AI estimate on the add/edit form
@@ -52,8 +53,9 @@ ml/
   train_model.py          trains + evaluates the models, saves the best one
   data/properties.csv     the dataset
   models/model.pkl        the trained model
+  models/metrics.json     scores of the last training run
 scripts/init_db.py        creates the database with demo data
-tests/test_app.py         28 automated tests, named after the requirements (FR/NFR)
+tests/test_app.py         31 automated tests, named after the requirements (FR/NFR)
 docs/DEMO_SCRIPT.md       step-by-step demo for the presentation
 start_demo.command        double-click on a Mac to reset the demo data and start the app
 ```
@@ -75,3 +77,6 @@ start_demo.command        double-click on a Mac to reset the demo data and start
 FR-1 browse · FR-2 search/filter (city, district, type, rooms, price) · FR-3 details ·
 FR-4 price estimate · FR-5 send enquiry · FR-6 login · FR-7/8/9 add/edit/delete ·
 FR-10 view enquiries · FR-11 estimate next to asking price · FR-12 train model
+
+Extra: a **market statistics** page (`/statistics/`) with the average price per m²
+per district and type, the model's feature importance and the model comparison.

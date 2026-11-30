@@ -17,6 +17,7 @@
       <div class="nav-links">
         <a href="{{ url_for('properties.list_properties') }}">Search</a>
         <a href="{{ url_for('estimate.estimate') }}">Price estimate</a>
+        <a href="{{ url_for('statistics.statistics') }}">Statistics</a>
         {% if g.user %}
           <a href="{{ url_for('properties.manage') }}">Manage listings</a>
           <a href="{{ url_for('enquiries.list_enquiries') }}">Enquiries</a>

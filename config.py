@@ -28,3 +28,5 @@ class Config:
     # Machine-learning files
     DATASET_PATH = os.path.join(BASE_DIR, "ml", "data", "properties.csv")
     MODEL_PATH = os.path.join(BASE_DIR, "ml", "models", "model.pkl")
+    # Scores of the last training run, shown on the statistics page
+    METRICS_PATH = os.path.join(BASE_DIR, "ml", "models", "metrics.json")

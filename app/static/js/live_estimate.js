@@ -1,10 +1,7 @@
 /*
- * Live AI estimate on the add/edit listing form (report, FR-11).
- *
- * Whenever the agent changes one of the five model features, this script
- * asks the server for a prediction (GET /estimate/api?...) and shows it next
- * to the form. It waits 400 ms after the last key press ("debounce") so the
- * server is not called on every single keystroke.
+ * Live estimate on the listing form (FR-11). Calls /estimate/api when one of
+ * the five model inputs changes, 400 ms after the last key press, so the
+ * server is not called on every keystroke.
  */
 (function () {
   const form = document.getElementById("property-form");
@@ -20,7 +17,7 @@
     const params = new URLSearchParams();
     for (const name of FEATURES) {
       const value = form.elements[name].value.trim();
-      if (!value) return;                 // wait until all five are filled in
+      if (!value) return;
       params.append(name, value);
     }
     try {
@@ -44,5 +41,5 @@
     timer = setTimeout(updateEstimate, 400);
   });
 
-  updateEstimate();   // edit form: show the estimate for the current values
+  updateEstimate();
 })();

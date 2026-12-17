@@ -1,38 +1,32 @@
 """
-Property listings: search/filter, details, and management (CRUD).
-
-Route map:
+Property listings: search, details, map and management.
 
     GET        /properties/               search page with listing cards     (public)
+    GET        /properties/map            the same search shown on a map     (public)
     GET        /properties/<id>           details + enquiry form             (public)
     GET        /properties/manage         agent's listings table             (login required)
     GET, POST  /properties/new            add a listing                      (login required)
     GET, POST  /properties/<id>/edit      edit a listing                     (owner or admin)
     POST       /properties/<id>/delete    delete a listing                   (owner or admin)
 
-Permission rule: an ADMIN can change any listing; an AGENT can change only
-the listings they created.
-
-The routes stay thin: SQL lives in db.py, form checks in validation.py and
-the price prediction in price_model.py.
+An admin can change any listing; an agent only the listings they created.
 """
+import math
+
 from flask import (Blueprint, abort, flash, g, redirect, render_template,
                    request, url_for)
 
 from .. import db
-from ..constants import DEFAULT_CITY, DISTRICTS, PROPERTY_TYPES, STATUSES
-from ..price_model import get_price_model
+from ..constants import (DEFAULT_CITY, DISTRICT_COORDINATES, DISTRICTS,
+                         PROPERTY_TYPES, STATUSES, STATUS_LABELS)
+from ..price_model import compare_price, get_price_model
 from ..validation import validate_property_form
 from .auth import login_required
 
 bp = Blueprint("properties", __name__)
 
 
-# ---------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------
 def get_property_or_404(property_id):
-    """Fetch one property, or stop with a 404 'not found' page."""
     prop = db.get_property(property_id)
     if prop is None:
         abort(404)
@@ -40,14 +34,12 @@ def get_property_or_404(property_id):
 
 
 def can_modify(prop):
-    """True if the logged-in user may edit/delete this listing."""
     return g.user is not None and (
         g.user["role"] == "admin" or prop["created_by"] == g.user["id"]
     )
 
 
 def require_modify_permission(prop):
-    """Stop with 403 Forbidden if the user may not change this listing."""
     if not can_modify(prop):
         abort(403)
 
@@ -60,10 +52,7 @@ def _parse(value, cast):
 
 
 def read_search_filters(args):
-    """
-    Clean the search form (URL query string). Unknown or invalid values are
-    simply ignored, so a strange URL can never cause an error.
-    """
+    """Invalid filter values are ignored, so a hand-edited URL never causes an error."""
     filters = {
         "city":      args.get("city", "").strip(),
         "district":  args.get("district", ""),
@@ -86,8 +75,7 @@ def read_search_filters(args):
 
 
 def render_detail(prop, enquiry_values=None, enquiry_errors=None, status=200):
-    """Render the details page. Also used by routes/enquiries.py to show the
-    enquiry form again with error messages."""
+    """Also used by the enquiry route to show the form again with errors."""
     return render_template(
         "properties/detail.html", prop=prop, can_modify=can_modify(prop),
         enquiry_values=enquiry_values or {}, enquiry_errors=enquiry_errors or {},
@@ -102,9 +90,6 @@ def render_form(title, values, errors, prop=None):
     )
 
 
-# ---------------------------------------------------------------------
-# Public pages: search and details
-# ---------------------------------------------------------------------
 @bp.route("/")
 def list_properties():
     filters = read_search_filters(request.args)
@@ -117,14 +102,42 @@ def list_properties():
     )
 
 
+def map_point(prop):
+    """
+    Addresses are not geocoded, so a listing is placed at its district centre,
+    shifted by an id-based offset so listings in one district do not overlap.
+    """
+    lat, lng = DISTRICT_COORDINATES.get(prop["district"], DISTRICT_COORDINATES["Altstadt"])
+    angle = prop["id"] * 2.4
+    comparison = compare_price(prop["price"], prop["estimated_price"])
+    return {
+        "id": prop["id"],
+        "title": prop["title"],
+        "district": prop["district"],
+        "lat": lat + 0.004 * math.cos(angle),
+        "lng": lng + 0.006 * math.sin(angle),
+        "price": prop["price"],
+        "estimate": prop["estimated_price"],
+        "status": STATUS_LABELS[prop["status"]],
+        "position": comparison[0] if comparison else None,
+        "diff": round(comparison[1]) if comparison else None,
+        "url": url_for("properties.detail", property_id=prop["id"]),
+    }
+
+
+@bp.route("/map")
+def map_view():
+    filters = read_search_filters(request.args)
+    properties = db.search_properties(filters)
+    return render_template("properties/map.html", points=[map_point(p) for p in properties],
+                           filters=filters, query=request.query_string.decode())
+
+
 @bp.route("/<int:property_id>")
 def detail(property_id):
     return render_detail(get_property_or_404(property_id))
 
 
-# ---------------------------------------------------------------------
-# Management (agent)
-# ---------------------------------------------------------------------
 @bp.route("/manage")
 @login_required
 def manage():
@@ -135,17 +148,16 @@ def manage():
 @bp.route("/new", methods=["GET", "POST"])
 @login_required
 def create():
-    values, errors = {"city": DEFAULT_CITY}, {}       # GET: empty form
+    values, errors = {"city": DEFAULT_CITY}, {}
     if request.method == "POST":
-        values = request.form                         # on error, show back what was typed
+        values = request.form
         data, errors = validate_property_form(request.form)
         if not errors:
-            # Store the model's estimate next to the asking price (FR-11)
+            # FR-11: store the estimate next to the asking price
             data["estimated_price"] = get_price_model().predict_for(data)
             new_id = db.insert_property(data, g.user["id"])
             flash("Property added.")
-            # Post/Redirect/Get: redirect after a successful POST so that
-            # refreshing the page does not submit the form twice.
+            # Post/Redirect/Get, so a page refresh does not submit twice
             return redirect(url_for("properties.detail", property_id=new_id))
     return render_form("Add property", values, errors)
 
@@ -156,7 +168,7 @@ def edit(property_id):
     prop = get_property_or_404(property_id)
     require_modify_permission(prop)
 
-    values, errors = dict(prop), {}                   # GET: current values
+    values, errors = dict(prop), {}
     if request.method == "POST":
         values = request.form
         data, errors = validate_property_form(request.form)
@@ -168,7 +180,8 @@ def edit(property_id):
     return render_form("Edit property", values, errors, prop)
 
 
-@bp.route("/<int:property_id>/delete", methods=["POST"])  # POST only: a link click can't delete
+# POST only, so following a link can never delete a listing
+@bp.route("/<int:property_id>/delete", methods=["POST"])
 @login_required
 def delete(property_id):
     prop = get_property_or_404(property_id)

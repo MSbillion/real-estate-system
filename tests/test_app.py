@@ -261,6 +261,75 @@ class SystemTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("has not been trained yet", response.get_data(as_text=True))
 
+    # ---------- Training dataset browser ----------
+    def test_dataset_page_filters_and_pages(self):
+        html = self.client.get("/statistics/dataset").get_data(as_text=True)
+        self.assertIn("Rows 1 to 50 of 500", html)
+        html = self.client.get("/statistics/dataset?district=Perlach").get_data(as_text=True)
+        self.assertRegex(html, r"Rows 1 to \d+ of \d+")
+        self.assertNotIn("<td>Schwabing</td>", html)
+        # strange values are ignored instead of causing an error
+        response = self.client.get("/statistics/dataset?page=abc&type=castle&sort=x")
+        self.assertEqual(response.status_code, 200)
+
+    def test_dataset_csv_download(self):
+        response = self.client.get("/statistics/dataset.csv")
+        self.assertEqual(response.status_code, 200)
+        first_line = response.get_data(as_text=True).splitlines()[0]
+        self.assertEqual(first_line, "district,area_sqm,rooms,property_type,year_built,price")
+        response.close()
+
+    # ---------- Train the model from the website (admin only) ----------
+    def test_train_page_admin_only(self):
+        self.assertEqual(self.client.get("/statistics/train").status_code, 302)   # not logged in
+        self.login("agent", "agent123")
+        self.assertEqual(self.client.get("/statistics/train").status_code, 403)
+
+    def test_admin_can_train_model(self):
+        folder = tempfile.mkdtemp()      # never overwrite the real model in a test
+
+        class TrainConfig(TestConfig):
+            MODEL_PATH = os.path.join(folder, "model.pkl")
+            METRICS_PATH = os.path.join(folder, "metrics.json")
+        self.client = create_app(TrainConfig).test_client()
+        self.login()
+        html = self.client.post("/statistics/train").get_data(as_text=True)
+        self.assertIn("Training finished", html)
+        self.assertIn("Best model (lowest mean % error)", html)
+        self.assertTrue(os.path.exists(TrainConfig.MODEL_PATH))
+        self.assertTrue(os.path.exists(TrainConfig.METRICS_PATH))
+
+    # ---------- Enquiry status ----------
+    def test_enquiry_status_and_menu_counter(self):
+        self.login()
+        html = self.client.get("/enquiries/").get_data(as_text=True)
+        self.assertIn("3 in total, 2 new", html)
+        self.assertIn('class="count">2<', html)
+        self.client.post("/enquiries/2/status", data={"status": "answered"})
+        html = self.client.get("/enquiries/").get_data(as_text=True)
+        self.assertIn("3 in total, 1 new", html)
+
+    def test_agent_cannot_change_other_agents_enquiry(self):
+        self.login("agent", "agent123")
+        response = self.client.post("/enquiries/1/status", data={"status": "new"})
+        self.assertEqual(response.status_code, 403)
+        response = self.client.post("/enquiries/2/status", data={"status": "deleted"})
+        self.assertEqual(response.status_code, 400)
+
+    # ---------- Map ----------
+    def test_map_uses_search_filters(self):
+        html = self.client.get("/properties/map").get_data(as_text=True)
+        self.assertIn("10 listings in Munich", html)
+        html = self.client.get("/properties/map?type=house").get_data(as_text=True)
+        self.assertIn("2 listings in Munich", html)
+
+    def test_price_comparison_rule(self):
+        from app.price_model import compare_price
+        self.assertEqual(compare_price(100, None), None)
+        self.assertEqual(compare_price(104, 100)[0], "fair")
+        self.assertEqual(compare_price(110, 100)[0], "high")
+        self.assertEqual(compare_price(90, 100)[0], "low")
+
 
 if __name__ == "__main__":
     unittest.main()

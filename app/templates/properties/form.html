@@ -1,13 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import field_error %}
-{#
-  One form used for both "Add" and "Edit".
-  - values: what to show in each field (empty, current DB values, or what
-            the user typed if validation failed)
-  - errors: {field: message} from app/validation.py
-  The box on the right shows a live AI estimate while the agent types
-  (static/js/live_estimate.js), as a reference for the asking price (FR-11).
-#}
+{# Shared by Add and Edit. `values` holds the current or the typed values. #}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
   <h1>{{ title }}</h1>

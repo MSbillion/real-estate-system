@@ -2,7 +2,11 @@
 {% block title %}Market statistics{% endblock %}
 {% block content %}
   <h1>Market statistics</h1>
-  <p class="muted">What the price model learned from the Munich dataset, and how accurate it is.</p>
+  <p class="muted">What the price model learned from the Munich dataset, and how accurate it is.
+     <a href="{{ url_for('statistics.dataset') }}">View the training dataset →</a></p>
+  {% if g.user and g.user.role == "admin" %}
+    <p><a class="btn" href="{{ url_for('statistics.train') }}">Train the model</a></p>
+  {% endif %}
 
   {% if metrics %}
     <div class="stats">
@@ -16,11 +20,7 @@
   {% endif %}
 
   <div class="stats-grid">
-    {#
-      The bars are plain HTML: each bar's width is its value as a percentage
-      of the largest value, so no chart library is needed and the page also
-      works offline.
-    #}
+    {# Plain HTML bars (width = share of the largest value), so no chart library is needed #}
     <section class="panel">
       <h2>Average price per m² by district</h2>
       {% if districts %}

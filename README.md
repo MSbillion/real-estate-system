@@ -55,22 +55,23 @@ ml/
   models/model.pkl        the trained model
   models/metrics.json     scores of the last training run
 scripts/init_db.py        creates the database with demo data
-tests/test_app.py         31 automated tests, named after the requirements (FR/NFR)
-docs/DEMO_SCRIPT.md       step-by-step demo for the presentation
+tests/test_app.py         39 automated tests, named after the requirements (FR/NFR)
+docs/DATA_SOURCES.md      where the dataset's numbers come from
 start_demo.command        double-click on a Mac to reset the demo data and start the app
 ```
 
 ## The price model
 
-* **Dataset:** 500 synthetic Munich properties generated from documented
-  assumptions (district price level, type, building age, rooms, ±8% noise),
-  see `ml/generate_dataset.py`.
+* **Dataset:** 500 synthetic Munich properties. District price levels and the
+  house discount come from published market data (Sprengnetter data via
+  David & Jacques Immobilien, December 2026); building age, rooms and ±8% noise
+  are documented assumptions. See `ml/generate_dataset.py`.
 * **Features:** district, area_sqm, rooms, property_type, year_built.
 * **Target:** price per m² (final price = predicted price per m² × area).
 * **Models compared:** Linear Regression (baseline) and Random Forest;
   the one with the lowest mean percentage error is saved.
 * **Result on the 20% test set:** Random Forest: R² 0.93, mean absolute
-  error ≈ €99,000, mean error 8.4%.
+  error ≈ €102,000, mean error 8.8%.
 
 ## Requirements covered
 
@@ -78,5 +79,13 @@ FR-1 browse · FR-2 search/filter (city, district, type, rooms, price) · FR-3 d
 FR-4 price estimate · FR-5 send enquiry · FR-6 login · FR-7/8/9 add/edit/delete ·
 FR-10 view enquiries · FR-11 estimate next to asking price · FR-12 train model
 
-Extra: a **market statistics** page (`/statistics/`) with the average price per m²
-per district and type, the model's feature importance and the model comparison.
+Extras:
+* **Market statistics** (`/statistics/`): average price per m² per district and type,
+  the model's feature importance and the model comparison.
+* **Training dataset** (`/statistics/dataset`): all 500 training rows with filters,
+  sorting and a CSV download.
+* **Train the model** (`/statistics/train`, admin only): runs the same training as
+  `python ml/train_model.py` from the website and shows its output.
+* **Enquiry status**: enquiries are new or answered; the menu shows how many are new.
+* **Map** (`/properties/map`): the search results on a map of Munich (Leaflet and
+  OpenStreetMap, needs internet), coloured by the AI price check.

@@ -1,26 +1,19 @@
 """
-Server-side validation of all forms (report, NFR-6).
+Server-side validation of all forms (NFR-6). The browser checks can be
+bypassed, so these are the ones that protect the data.
 
-Why validate on the server when the HTML form already has `required`,
-`min`, etc.? Because anyone can bypass the browser and send a request
-directly. The browser checks are only for convenience; THESE checks are
-the real protection. (The database CHECK constraints are a final safety net.)
-
-Every function returns (data, errors):
-  data   - dict of cleaned values, ready to use
-  errors - dict {field_name: message}; empty if everything is valid
+Each function returns (data, errors): the cleaned values, and a dict of
+field name -> message that is empty when the input is valid.
 """
 import re
 from datetime import date
 
 from .constants import DISTRICTS, PROPERTY_TYPES, STATUSES
 
-# Simple e-mail check: something@something.something
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 def _number(form, field, cast, low, high, message, data, errors):
-    """Read one numeric field, convert it and check its range."""
     try:
         value = cast(form.get(field, ""))
     except (TypeError, ValueError):
@@ -31,10 +24,7 @@ def _number(form, field, cast, low, high, message, data, errors):
 
 
 def validate_features(form):
-    """
-    The five property characteristics used by the price model.
-    Shared by the estimation page and the add/edit listing form.
-    """
+    """The five model inputs; used by the estimate page and the listing form."""
     data, errors = {}, {}
     this_year = date.today().year
 
@@ -56,12 +46,11 @@ def validate_features(form):
 
 
 def validate_property_form(form):
-    """The full add/edit listing form."""
     data, errors = validate_features(form)
 
     data["title"] = form.get("title", "").strip()
     data["description"] = form.get("description", "").strip() or None
-    data["city"] = form.get("city", "").strip().title()   # "munich" -> "Munich"
+    data["city"] = form.get("city", "").strip().title()
     data["address"] = form.get("address", "").strip() or None
 
     if not data["title"]:
@@ -81,7 +70,7 @@ def validate_property_form(form):
 
 
 def validate_enquiry_form(form):
-    """The visitor's contact form on a listing (report, FR-5)."""
+    """Contact form on a listing (FR-5)."""
     data, errors = {}, {}
     data["name"] = form.get("name", "").strip()
     data["email"] = form.get("email", "").strip()

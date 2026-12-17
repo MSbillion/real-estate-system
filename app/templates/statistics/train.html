@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Train the model{% endblock %}
+{% block content %}
+  <p><a href="{{ url_for('statistics.statistics') }}">← Back to statistics</a></p>
+  <h1>Train the price model</h1>
+  <p class="muted">Runs the same training as <code>python ml/train_model.py</code>: loads the dataset,
+     keeps 20% aside for testing, trains Linear Regression and Random Forest, saves the model with the
+     lowest average error and updates the AI estimate of every listing.</p>
+
+  <form method="post" class="train-form">
+    <button type="submit" class="btn">{{ "Train again" if log_lines else "Train the model now" }}</button>
+    <span class="muted small">Takes a few seconds.</span>
+  </form>
+
+  {% if log_lines %}
+    <div class="flash">Training finished. The website is already using the new model.</div>
+    <h2>Training output</h2>
+    <pre class="train-log">{{ log_lines|join("\n") }}</pre>
+  {% endif %}
+
+  {% if metrics %}
+    <h2>{{ "Result" if log_lines else "Current model" }}</h2>
+    <p class="muted">Trained on {{ metrics.trained_on }} with {{ metrics.train_rows }} properties,
+       tested on {{ metrics.test_rows }} unseen properties.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Model</th><th>R²</th><th>Mean absolute error</th><th>Average error</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for name, s in metrics.models.items() %}
+            <tr>
+              <td>{{ name }}</td>
+              <td>{{ "%.3f"|format(s.R2) }}</td>
+              <td>{{ s.MAE|euro }}</td>
+              <td>{{ "%.1f"|format(s.MAPE * 100) }}%</td>
+              <td>{% if name == metrics.best_model %}<span class="badge badge-low">In use</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="panel">No model has been trained yet.</p>
+  {% endif %}
+{% endblock %}

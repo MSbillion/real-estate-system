@@ -37,7 +37,7 @@
         <dt>Listed by</dt>  <dd>{{ prop.created_by_name or "(deleted user)" }}</dd>
       </dl>
 
-      {# Edit/Delete only for the owner or an admin (checked again on the server) #}
+      {# Also checked on the server #}
       {% if can_modify %}
         <div class="actions">
           <a class="btn btn-secondary" href="{{ url_for('properties.edit', property_id=prop.id) }}">Edit</a>
@@ -49,7 +49,7 @@
       {% endif %}
     </article>
 
-    {# Enquiry form (report, FR-5) #}
+    {# FR-5 #}
     <aside class="panel enquiry-box">
       <h2>Interested? Contact the agent</h2>
       <form method="post" action="{{ url_for('enquiries.create', property_id=prop.id) }}" class="form">

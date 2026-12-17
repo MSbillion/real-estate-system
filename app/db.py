@@ -1,34 +1,23 @@
 """
-Data-access layer.
+Data-access layer: all SQL of the web application is in this module.
 
-ALL SQL in the web application lives in this module. Routes never write SQL
-themselves; they call the functions below (get_property, search_properties,
-insert_enquiry, ...). This keeps the routes thin and puts every database
-operation in one place (report, section 1.6).
-
-Every query uses "?" placeholders: the values are sent to SQLite separately
-from the SQL text, which prevents SQL injection.
+Every query uses "?" placeholders, so values are sent separately from the SQL
+text and cannot cause SQL injection.
 """
 import sqlite3
 
 from flask import current_app, g
 
 
-# =====================================================================
-# Connections
-# =====================================================================
 def get_connection(db_path):
-    """Open a connection to the SQLite database file."""
     conn = sqlite3.connect(db_path)
-    # Return rows that behave like dictionaries: row["city"] instead of row[3]
     conn.row_factory = sqlite3.Row
-    # SQLite does NOT enforce foreign keys unless we switch them on
+    # SQLite only enforces foreign keys when this is switched on
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 
 def init_db(db_path, schema_path):
-    """Create (or re-create) all tables by running the schema.sql file."""
     conn = get_connection(db_path)
     with open(schema_path, encoding="utf-8") as f:
         conn.executescript(f.read())
@@ -37,27 +26,22 @@ def init_db(db_path, schema_path):
 
 
 def get_db():
-    """Return the connection for the current request, opening it if needed."""
+    """One connection per request, opened on first use."""
     if "db" not in g:
         g.db = get_connection(current_app.config["DATABASE"])
     return g.db
 
 
 def close_db(exception=None):
-    """Close the request's connection (called automatically by Flask)."""
     db = g.pop("db", None)
     if db is not None:
         db.close()
 
 
 def init_app(app):
-    """Register close_db so Flask runs it at the end of every request."""
     app.teardown_appcontext(close_db)
 
 
-# =====================================================================
-# Users
-# =====================================================================
 def get_user_by_id(user_id):
     return get_db().execute(
         "SELECT id, username, email, role FROM users WHERE id = ?", (user_id,)
@@ -70,16 +54,12 @@ def get_user_by_username(username):
     ).fetchone()
 
 
-# =====================================================================
-# Properties
-# =====================================================================
-# Columns written by the add/edit form (same order used in the SQL below)
 PROPERTY_FIELDS = ["title", "description", "city", "district", "address",
                    "property_type", "area_sqm", "rooms", "year_built",
                    "price", "estimated_price", "status"]
 
-# Allowed sort orders. The user only chooses a KEY; the SQL text comes from
-# this fixed dictionary, so nothing the user types ends up inside ORDER BY.
+# The user only picks a key; the ORDER BY text comes from this fixed dictionary,
+# because ORDER BY cannot use "?" placeholders.
 SORT_OPTIONS = {
     "newest":     ("Newest first",        "created_at DESC, id DESC"),
     "price_asc":  ("Price: low to high",  "price ASC"),
@@ -89,17 +69,11 @@ SORT_OPTIONS = {
 
 
 def search_properties(filters):
-    """
-    Return the listings matching the search filters.
-
-    `filters` is the cleaned search form (see routes/properties.py). Each
-    filter that is filled in adds one condition to the WHERE clause; the
-    values go into the separate `params` list, never into the SQL text.
-    """
+    """Each filled-in filter adds one WHERE condition and one parameter."""
     conditions, params = [], []
 
     if filters.get("city"):
-        conditions.append("city = ? COLLATE NOCASE")   # case-insensitive match
+        conditions.append("city = ? COLLATE NOCASE")
         params.append(filters["city"])
     if filters.get("district"):
         conditions.append("district = ?")
@@ -128,13 +102,12 @@ def search_properties(filters):
 
 
 def list_cities():
-    """Cities that actually have listings (for the search dropdown)."""
+    """Cities that have listings, for the search dropdown."""
     return [row["city"] for row in
             get_db().execute("SELECT DISTINCT city FROM properties ORDER BY city")]
 
 
 def get_property(property_id):
-    """One listing plus the creator's username, or None."""
     return get_db().execute(
         """SELECT p.*, u.username AS created_by_name
            FROM properties p
@@ -145,7 +118,7 @@ def get_property(property_id):
 
 
 def list_properties_for_user(user):
-    """Listings shown on the management page: admin sees all, agent sees own."""
+    """Admin sees all listings, an agent only their own."""
     sql = """SELECT p.*, u.username AS created_by_name,
                     (SELECT COUNT(*) FROM enquiries e WHERE e.property_id = p.id)
                         AS enquiry_count
@@ -160,7 +133,6 @@ def list_properties_for_user(user):
 
 
 def get_stats():
-    """Numbers shown on the home page."""
     return get_db().execute(
         """SELECT COUNT(*)                                             AS total,
                   COALESCE(SUM(status = 'for_sale'), 0)                AS for_sale,
@@ -171,7 +143,6 @@ def get_stats():
 
 
 def insert_property(data, user_id):
-    """Create a listing and return its new id."""
     db = get_db()
     cursor = db.execute(
         f"""INSERT INTO properties ({", ".join(PROPERTY_FIELDS)}, created_by)
@@ -202,11 +173,9 @@ def delete_property(property_id):
 
 def refresh_estimates(conn, price_model):
     """
-    Re-calculate estimated_price for every listing with the current model.
-
-    Takes an explicit connection because it is also called from the command
-    line (ml/train_model.py, scripts/init_db.py), outside a web request.
-    Returns the number of listings updated.
+    Recalculate estimated_price of every listing; returns how many were updated.
+    Takes a connection instead of using get_db() because the training and
+    setup scripts call it outside a web request.
     """
     rows = conn.execute(
         "SELECT id, district, area_sqm, rooms, property_type, year_built FROM properties"
@@ -218,9 +187,6 @@ def refresh_estimates(conn, price_model):
     return len(rows)
 
 
-# =====================================================================
-# Enquiries
-# =====================================================================
 def insert_enquiry(property_id, data):
     db = get_db()
     db.execute(
@@ -232,7 +198,7 @@ def insert_enquiry(property_id, data):
 
 
 def list_enquiries_for_user(user):
-    """Admin sees all enquiries; an agent sees enquiries about own listings."""
+    """Admin sees all enquiries, an agent those about their own listings."""
     sql = """SELECT e.*, p.title AS property_title, p.district AS property_district
              FROM enquiries e
              JOIN properties p ON p.id = e.property_id"""
@@ -240,5 +206,31 @@ def list_enquiries_for_user(user):
     if user["role"] != "admin":
         sql += " WHERE p.created_by = ?"
         params.append(user["id"])
-    sql += " ORDER BY e.created_at DESC, e.id DESC"
+    # New enquiries first, then answered; newest first within each group
+    sql += " ORDER BY e.status = 'answered', e.created_at DESC, e.id DESC"
     return get_db().execute(sql, params).fetchall()
+
+
+def get_enquiry(enquiry_id):
+    """Includes the listing's owner for the permission check."""
+    return get_db().execute(
+        """SELECT e.*, p.created_by AS property_owner
+           FROM enquiries e JOIN properties p ON p.id = e.property_id
+           WHERE e.id = ?""", (enquiry_id,)).fetchone()
+
+
+def set_enquiry_status(enquiry_id, status):
+    db = get_db()
+    db.execute("UPDATE enquiries SET status = ? WHERE id = ?", (status, enquiry_id))
+    db.commit()
+
+
+def count_new_enquiries(user):
+    sql = """SELECT COUNT(*) FROM enquiries e
+             JOIN properties p ON p.id = e.property_id
+             WHERE e.status = 'new'"""
+    params = []
+    if user["role"] != "admin":
+        sql += " AND p.created_by = ?"
+        params.append(user["id"])
+    return get_db().execute(sql, params).fetchone()[0]

@@ -5,13 +5,16 @@
   <p class="muted">
     {{ "All enquiries received by the agency." if g.user.role == "admin"
        else "Enquiries about your listings." }}
-    {{ enquiries|length }} in total.
+    {{ enquiries|length }} in total, {{ enquiries|selectattr("status", "equalto", "new")|list|length }} new.
   </p>
 
   {% for e in enquiries %}
-    <article class="panel enquiry">
+    <article class="panel enquiry {% if e.status == 'answered' %}enquiry-answered{% endif %}">
       <div class="enquiry-head">
-        <strong>{{ e.name }}</strong>
+        <span>
+          <strong>{{ e.name }}</strong>
+          <span class="badge {{ 'badge-new' if e.status == 'new' else 'badge-fair' }}">{{ e.status|capitalize }}</span>
+        </span>
         <span class="muted">{{ e.created_at }}</span>
       </div>
       <p class="muted">
@@ -23,6 +26,15 @@
         <a href="mailto:{{ e.email }}">{{ e.email }}</a>
         {% if e.phone %} · <a href="tel:{{ e.phone }}">{{ e.phone }}</a>{% endif %}
       </p>
+      <form method="post" action="{{ url_for('enquiries.set_status', enquiry_id=e.id) }}">
+        {% if e.status == 'new' %}
+          <input type="hidden" name="status" value="answered">
+          <button type="submit" class="btn btn-small">Mark as answered</button>
+        {% else %}
+          <input type="hidden" name="status" value="new">
+          <button type="submit" class="btn btn-small btn-secondary">Mark as new</button>
+        {% endif %}
+      </form>
     </article>
   {% else %}
     <p class="panel">No enquiries yet.</p>

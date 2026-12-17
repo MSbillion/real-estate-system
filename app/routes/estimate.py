@@ -1,5 +1,5 @@
 """
-AI price estimation (report, FR-4).
+Price estimation (FR-4).
 
     GET, POST  /estimate/       form with property features -> predicted price
     GET        /estimate/api    the same prediction as JSON; used by the
@@ -20,7 +20,7 @@ def estimate():
     values, errors, result = {}, {}, None
 
     if request.method == "POST":
-        values = request.form                    # show back what the user typed
+        values = request.form
         data, errors = validate_features(request.form)
         if not errors:
             price = model.predict(**data)

@@ -1,14 +1,11 @@
 <!doctype html>
-{#
-  Base layout. Every other page "extends" this file and fills in the
-  "content" block, so the header/navigation is written only once.
-#}
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Home{% endblock %} · Munich Homes</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
 </head>
 <body>
   <header class="site-header">
@@ -16,11 +13,12 @@
       <a class="brand" href="{{ url_for('main.index') }}">Munich<span>Homes</span></a>
       <div class="nav-links">
         <a href="{{ url_for('properties.list_properties') }}">Search</a>
+        <a href="{{ url_for('properties.map_view') }}">Map</a>
         <a href="{{ url_for('estimate.estimate') }}">Price estimate</a>
         <a href="{{ url_for('statistics.statistics') }}">Statistics</a>
         {% if g.user %}
           <a href="{{ url_for('properties.manage') }}">Manage listings</a>
-          <a href="{{ url_for('enquiries.list_enquiries') }}">Enquiries</a>
+          <a href="{{ url_for('enquiries.list_enquiries') }}">Enquiries{% if new_enquiries %} <span class="count">{{ new_enquiries }}</span>{% endif %}</a>
           <a class="btn btn-small" href="{{ url_for('properties.create') }}">+ Add property</a>
           <span class="nav-user">{{ g.user.username }} ({{ g.user.role }})</span>
           <a href="{{ url_for('auth.logout') }}">Log out</a>
@@ -32,7 +30,6 @@
   </header>
 
   <main class="container">
-    {# Flash messages: one-time notices such as "Property added." #}
     {% for message in get_flashed_messages() %}
       <p class="flash">{{ message }}</p>
     {% endfor %}

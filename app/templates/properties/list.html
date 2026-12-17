@@ -4,11 +4,7 @@
 {% block content %}
   <h1>Search properties</h1>
 
-  {#
-    The search form uses GET, so the filters appear in the URL
-    (e.g. /properties/?district=Schwabing&min_rooms=3). Results can then be
-    bookmarked or shared, and the back button works.
-  #}
+  {# GET, so a search can be bookmarked and the back button works #}
   <form method="get" class="filters panel">
     <label>City
       <select name="city">
@@ -64,7 +60,8 @@
     </div>
   </form>
 
-  <p class="muted">{{ properties|length }} result{{ "" if properties|length == 1 else "s" }}</p>
+  <p class="muted">{{ properties|length }} result{{ "" if properties|length == 1 else "s" }} ·
+     <a href="{{ url_for('properties.map_view') }}{{ '?' ~ request.query_string.decode() if request.query_string }}">Show on map</a></p>
 
   {% if properties %}
     <div class="cards">

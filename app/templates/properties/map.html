@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Map{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+{% endblock %}
+{% block content %}
+  <h1>Map of listings</h1>
+  <p class="muted">
+    {{ points|length }} listing{{ "" if points|length == 1 else "s" }} in Munich, coloured by the AI price check.
+    <a href="{{ url_for('properties.list_properties') }}{{ '?' ~ query if query }}">← Back to the list</a>
+  </p>
+
+  <div class="map-legend">
+    <span><i class="dot dot-high"></i> Above estimate</span>
+    <span><i class="dot dot-fair"></i> In line with estimate</span>
+    <span><i class="dot dot-low"></i> Below estimate</span>
+  </div>
+
+  <div id="map" class="map"
+       data-points='{{ points|tojson }}'>
+    <p class="map-offline">The map needs an internet connection to load. The listings are still
+       available on the <a href="{{ url_for('properties.list_properties') }}">search page</a>.</p>
+  </div>
+  <p class="muted small">Listings are shown near the centre of their district. Map data © OpenStreetMap contributors.</p>
+{% endblock %}
+{% block scripts %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}

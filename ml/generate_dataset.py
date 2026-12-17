@@ -3,16 +3,20 @@ Generate the Munich property dataset used to train the price model.
 
     python ml/generate_dataset.py      ->  ml/data/properties.csv  (500 rows)
 
-IMPORTANT (state this in the report): the dataset is SYNTHETIC. It is
-generated from documented assumptions about the Munich market, not
-collected from real sales. The assumptions are:
+IMPORTANT (state this in the report): the dataset is SYNTHETIC. Individual
+sale prices in Germany are not public, so the rows are generated, but the
+price levels come from published market data:
 
   1. Each district has a typical price per square metre (DISTRICT_PRICE_SQM).
-     Central and popular districts (Altstadt, Maxvorstadt, Schwabing,
-     Bogenhausen) are the most expensive; Perlach, Moosach and Giesing
-     are the cheapest.
-  2. The property type changes the price per m² (TYPE_FACTOR):
-     penthouses cost more per m², houses slightly less.
+     SOURCE: average purchase price per m² of apartments in each Munich
+     Stadtbezirk, data by Sprengnetter, published by David & Jacques
+     Immobilien, "Immobilienpreise in München", updated 3 December 2026,
+     https://davidundjacques.de/immobilienpreise/bayern/muenchen/
+  2. The property type changes the price per m² (TYPE_FACTOR).
+     SOURCE (houses): same page, houses 8,335 €/m² vs apartments
+     9,381 €/m², so a house costs about 11% less per m² (factor 0.89).
+     Studio and penthouse factors are my own assumptions.
+  Assumptions 3 to 5 are my own and are not taken from a source:
   3. The age of the building matters (age_factor): new buildings cost more,
      1950-1980s buildings less, and pre-1920 "Altbau" has a small premium.
   4. More rooms for the same area adds a little value.
@@ -35,16 +39,25 @@ from app.constants import DISTRICTS, PROPERTY_TYPES  # noqa: E402
 N_ROWS = 500
 SEED = 42
 
-# Typical asking price per m² in euros (assumption 1)
+# Average apartment price per m² in euros per Stadtbezirk (source 1).
+# The official Stadtbezirk each short district name stands for is noted.
 DISTRICT_PRICE_SQM = {
-    "Altstadt": 13500, "Maxvorstadt": 11800, "Schwabing": 11500,
-    "Bogenhausen": 11000, "Haidhausen": 10800, "Neuhausen": 10500,
-    "Sendling": 8700, "Pasing": 8600, "Giesing": 8200,
-    "Trudering": 7900, "Moosach": 7500, "Perlach": 7200,
+    "Altstadt": 11643,      # Altstadt-Lehel
+    "Maxvorstadt": 12255,   # Maxvorstadt
+    "Schwabing": 11208,     # Schwabing-West
+    "Bogenhausen": 10925,   # Bogenhausen
+    "Haidhausen": 10129,    # Au-Haidhausen
+    "Neuhausen": 10079,     # Neuhausen-Nymphenburg
+    "Sendling": 9745,       # Sendling
+    "Giesing": 8828,        # Obergiesing
+    "Pasing": 8396,         # Pasing-Obermenzing
+    "Moosach": 9998,        # Moosach
+    "Trudering": 8684,      # Trudering-Riem
+    "Perlach": 8450,        # Ramersdorf-Perlach
 }
 
-# Price-per-m² multiplier by property type (assumption 2)
-TYPE_FACTOR = {"apartment": 1.00, "studio": 1.06, "penthouse": 1.30, "house": 0.95}
+# Price-per-m² multiplier by property type (house: source 2; others: assumption)
+TYPE_FACTOR = {"apartment": 1.00, "studio": 1.06, "penthouse": 1.30, "house": 0.89}
 
 # How common each type is, and its typical living-area range in m²
 TYPE_SHARE = {"apartment": 0.60, "studio": 0.12, "penthouse": 0.08, "house": 0.20}

@@ -1,27 +1,22 @@
 """
-Create the database and fill it with Munich demo data.
+Create the database with Munich demo data: python scripts/init_db.py
 
-Run from the project root:
-    python scripts/init_db.py
-
-WARNING: this deletes all existing data and starts fresh.
-If a trained model exists (ml/models/model.pkl), every demo listing also
-gets its AI estimated price.
+This deletes all existing data. If a trained model exists, every demo listing
+also gets its estimated price.
 """
 import os
 import sys
 
-# Allow "import config" / "import app.db" when running this file directly
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from werkzeug.security import generate_password_hash  # noqa: E402  (installed with Flask)
+from werkzeug.security import generate_password_hash  # noqa: E402
 
 from config import Config                                          # noqa: E402
 from app.db import get_connection, init_db, refresh_estimates      # noqa: E402
 from app.price_model import PriceModel                             # noqa: E402
 
 
-# Demo accounts (development only - change before any real use)
+# Demo accounts for development only
 DEMO_USERS = [
     # (username, email, password, role)
     ("admin", "admin@example.com", "admin123", "admin"),
@@ -53,14 +48,14 @@ DEMO_PROPERTIES = [
      "Haidhausen", "Weißenburger Straße 9", "apartment", 72, 3, 1910, 745000, "for_sale", 2),
 ]
 
-# Demo enquiries: (property id, name, email, phone, message)
+# Demo enquiries: (property id, name, email, phone, message, status)
 DEMO_ENQUIRIES = [
     (1, "Anna Weber", "anna.weber@example.com", "+49 151 1234567",
-     "Hello, is a viewing possible next week? We are a couple without pets."),
+     "Hello, is a viewing possible next week? We are a couple without pets.", "answered"),
     (3, "Lukas Schmidt", "lukas.schmidt@example.com", None,
-     "Is the studio still available? I start my studies in April."),
+     "Is the studio still available? I start my studies in April.", "new"),
     (4, "Sofia Rossi", "sofia.rossi@example.com", "+49 160 7654321",
-     "Could you send me the energy certificate and the floor plan?"),
+     "Could you send me the energy certificate and the floor plan?", "new"),
 ]
 
 
@@ -72,7 +67,6 @@ def seed(conn):
             (username, email, generate_password_hash(password, method=Config.PASSWORD_HASH_METHOD), role),
         )
 
-    # "?" placeholders = parameterized query, which prevents SQL injection.
     for p in DEMO_PROPERTIES:
         conn.execute(
             """INSERT INTO properties
@@ -84,14 +78,15 @@ def seed(conn):
 
     for e in DEMO_ENQUIRIES:
         conn.execute(
-            "INSERT INTO enquiries (property_id, name, email, phone, message) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO enquiries (property_id, name, email, phone, message, status)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
             e,
         )
     conn.commit()
 
 
 def create_demo_database(db_path, model_path):
-    """Create tables, add demo data and (if a model exists) AI estimates."""
+    """Create the tables, add the demo data and, if a model exists, the estimates."""
     os.makedirs(os.path.dirname(db_path), exist_ok=True)
     init_db(db_path, Config.SCHEMA_FILE)
     conn = get_connection(db_path)

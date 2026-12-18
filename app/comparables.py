@@ -36,9 +36,11 @@ def _load(dataset_path):
 
 def distances(df, district, area_sqm, rooms, property_type, year_built):
     """How different every row of the dataset is from the given property."""
+    # Area as a ratio: 10 m² more matters more for a studio than for a house
+    area_ratio = (df["area_sqm"] / float(area_sqm)).map(math.log).abs()
     return ((df["district"] != district) * DISTRICT_WEIGHT
             + (df["property_type"] != property_type) * TYPE_WEIGHT
-            + (df["area_sqm"] / float(area_sqm)).map(math.log).abs() / AREA_SCALE
+            + area_ratio / AREA_SCALE
             + (df["rooms"] - int(rooms)).abs() / ROOMS_SCALE
             + (df["year_built"] - int(year_built)).abs() / YEAR_SCALE)
 

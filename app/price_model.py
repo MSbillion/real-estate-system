@@ -161,7 +161,8 @@ def tree_contributions(pipeline, X):
                 child = tree.children_left[node]
             else:
                 child = tree.children_right[node]
-            parts[owner[column]] += tree.value[child][0][0] - tree.value[node][0][0]
+            change = tree.value[child][0][0] - tree.value[node][0][0]
+            parts[owner[column]] += change
             node = child
 
     count = len(forest.estimators_)

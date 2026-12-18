@@ -5,9 +5,14 @@
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 {% endblock %}
 {% block content %}
+  <div class="map-tabs">
+    <a class="active" href="{{ url_for('properties.map_view') }}">Listings map</a>
+    <a href="{{ url_for('statistics.price_map') }}">3D price map</a>
+  </div>
   <h1>Map of listings</h1>
   <p class="muted">
-    {{ points|length }} listing{{ "" if points|length == 1 else "s" }} in Munich, coloured by the AI price check.
+    {{ points|length }} listing{{ "" if points|length == 1 else "s" }} in Munich. Each tag shows the asking
+    price and is coloured by the AI price check; click it for details.
     <a href="{{ url_for('properties.list_properties') }}{{ '?' ~ query if query }}">← Back to the list</a>
   </p>
 

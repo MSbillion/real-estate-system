@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}3D price map{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+        integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
+{% endblock %}
+{% block content %}
+  <div class="map-tabs">
+    <a href="{{ url_for('properties.map_view') }}">Listings map</a>
+    <a class="active" href="{{ url_for('statistics.price_map') }}">3D price map</a>
+  </div>
+  <h1>Munich property prices in 3D</h1>
+  <p class="muted">Each column is a district. The taller and redder it is, the higher the average
+     price per m² in the training data of the AI model. Drag with the right mouse button
+     (or Ctrl + drag) to tilt and turn the map, and click a column or a district in the list.</p>
+
+  <div class="price-map-layout">
+    <div class="price-map-wrap">
+      <div id="price-map" class="map price-map"
+           data-districts='{{ districts|tojson }}' data-listings='{{ listings|tojson }}'>
+        <p class="map-offline">The 3D map needs an internet connection to load. The same
+           figures are on the <a href="{{ url_for('statistics.statistics') }}">statistics page</a>.</p>
+      </div>
+      <div class="map-controls">
+        <button type="button" class="btn btn-small" id="toggle-rotate">Rotate</button>
+        <button type="button" class="btn btn-small btn-secondary" id="toggle-pitch">Flat view</button>
+        <label class="check"><input type="checkbox" id="toggle-listings"> Show listings</label>
+      </div>
+      <div class="price-legend">
+        <span>{{ (districts|map(attribute='price_sqm')|min)|euro if districts else '' }} per m²</span>
+        <i></i>
+        <span>{{ (districts|map(attribute='price_sqm')|max)|euro if districts else '' }} per m²</span>
+      </div>
+    </div>
+
+    <aside class="panel district-list">
+      <h2>Districts by price per m²</h2>
+      <ol id="district-list">
+        {% for d in districts %}
+          <li><button type="button" data-district="{{ d.name }}">
+            <span>{{ d.name }}</span><strong>{{ d.price_sqm|euro }}</strong></button></li>
+        {% endfor %}
+      </ol>
+      <p class="muted small">Based on {{ districts|sum(attribute='count') }} properties of the
+         training dataset. Columns stand at the district centre, they do not show the district's shape.
+         Map data © OpenStreetMap contributors.</p>
+    </aside>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"
+          integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
+  <script src="{{ url_for('static', filename='js/price_map.js') }}"></script>
+{% endblock %}

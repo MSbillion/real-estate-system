@@ -1,6 +1,7 @@
 /*
  * Listings map (Leaflet + OpenStreetMap). The points come from the server as
- * JSON in data-points, coloured by the price check (FR-11).
+ * JSON in data-points. Each one is a small price tag coloured by the price
+ * check (FR-11): red above the estimate, green below, grey in line.
  */
 (function () {
   const box = document.getElementById("map");
@@ -31,21 +32,27 @@
     return div.innerHTML;
   }
 
+  // 940000 -> "€940k", 1250000 -> "€1.25M", short enough for a tag on the map
+  function shortPrice(value) {
+    if (value >= 1000000) return "€" + (value / 1000000).toFixed(2).replace(/\.?0+$/, "") + "M";
+    return "€" + Math.round(value / 1000) + "k";
+  }
+
   const markers = points.map(function (p) {
-    const marker = L.circleMarker([p.lat, p.lng], {
-      radius: 9,
-      color: "#ffffff",
-      weight: 2,
-      fillColor: colours[p.position] || "#1f5f8b",
-      fillOpacity: 0.9,
-    }).addTo(map);
+    const icon = L.divIcon({
+      className: "",
+      html: '<span class="price-tag price-tag-' + (p.position || "none") + '">' +
+            shortPrice(p.price) + "</span>",
+      iconSize: null,
+    });
+    const marker = L.marker([p.lat, p.lng], { icon: icon, riseOnHover: true }).addTo(map);
     marker.bindPopup(
       "<strong>" + escapeHtml(p.title) + "</strong><br>" +
       escapeHtml(p.district) + " · " + escapeHtml(p.status) + "<br>" +
-      "€ " + euro.format(p.price) +
-      (p.estimate ? " (AI: € " + euro.format(p.estimate) + ")" : "") + "<br>" +
-      label(p) + "<br>" +
-      '<a href="' + p.url + '">View details</a>'
+      "Asking € " + euro.format(p.price) + "<br>" +
+      (p.estimate ? "AI estimate € " + euro.format(p.estimate) + "<br>" : "") +
+      '<span style="color:' + (colours[p.position] || "#1f5f8b") + '">' + label(p) + "</span><br>" +
+      '<a href="' + p.url + '">View details and why this price</a>'
     );
     return marker;
   });

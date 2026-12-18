@@ -29,6 +29,42 @@ def price_levels(dataset_path, column):
             for name, row in grouped.iterrows()]
 
 
+def district_map_data(dataset_path, coordinates):
+    """
+    One entry per district for the 3D price map: where it is, its average
+    price per m² and a few more figures for the pop-up. Sorted from the most
+    expensive district, so "rank" is the position in that order.
+    """
+    if not os.path.exists(dataset_path):
+        return []
+    df = pd.read_csv(dataset_path)
+    df["price_sqm"] = df["price"] / df["area_sqm"]
+    grouped = df.groupby("district").agg(
+        price_sqm=("price_sqm", "mean"),
+        cheapest_sqm=("price_sqm", "min"),
+        dearest_sqm=("price_sqm", "max"),
+        median_price=("price", "median"),
+        median_area=("area_sqm", "median"),
+        count=("price", "size"),
+    ).sort_values("price_sqm", ascending=False)
+
+    districts = []
+    for rank, (name, row) in enumerate(grouped.iterrows(), start=1):
+        if name not in coordinates:
+            continue
+        lat, lng = coordinates[name]
+        districts.append({
+            "name": name, "lat": lat, "lng": lng, "rank": rank,
+            "price_sqm": round(row["price_sqm"]),
+            "cheapest_sqm": round(row["cheapest_sqm"]),
+            "dearest_sqm": round(row["dearest_sqm"]),
+            "median_price": round(row["median_price"], -3),
+            "median_area": round(row["median_area"]),
+            "count": int(row["count"]),
+        })
+    return districts
+
+
 def load_metrics(metrics_path):
     """Scores of the last training run, or None if no model has been trained."""
     if not os.path.exists(metrics_path):

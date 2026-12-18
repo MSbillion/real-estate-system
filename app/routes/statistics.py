@@ -2,6 +2,7 @@
 Market statistics and the training dataset.
 
     GET  /statistics/               charts: what the model learned, model scores   (public)
+    GET  /statistics/price-map      3D map of the price per m² by district          (public)
     GET  /statistics/dataset        browse the 500 training properties             (public)
     GET  /statistics/dataset.csv    download the dataset file                       (public)
     GET, POST  /statistics/train    retrain the price model from the website        (admin only)
@@ -10,9 +11,12 @@ import os
 
 from flask import Blueprint, abort, current_app, render_template, request, send_file
 
-from ..constants import DISTRICTS, PROPERTY_TYPES
-from ..market_stats import DATASET_SORTS, browse_dataset, load_metrics, price_levels
+from .. import db
+from ..constants import DISTRICT_COORDINATES, DISTRICTS, PROPERTY_TYPES
+from ..market_stats import (DATASET_SORTS, browse_dataset, district_map_data,
+                            load_metrics, price_levels)
 from .auth import admin_required
+from .properties import map_point
 
 bp = Blueprint("statistics", __name__)
 
@@ -26,6 +30,15 @@ def statistics():
         types=price_levels(dataset, "property_type"),
         metrics=load_metrics(current_app.config["METRICS_PATH"]),
     )
+
+
+@bp.route("/price-map")
+def price_map():
+    """Districts as 3D columns, the height is the average price per m²."""
+    districts = district_map_data(current_app.config["DATASET_PATH"], DISTRICT_COORDINATES)
+    listings = [map_point(p) for p in db.search_properties({})]
+    return render_template("statistics/price_map.html",
+                           districts=districts, listings=listings)
 
 
 @bp.route("/dataset")

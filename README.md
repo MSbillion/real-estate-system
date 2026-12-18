@@ -42,12 +42,16 @@ app/
   schema.sql              tables (users, properties, enquiries), constraints, indexes
   constants.py            districts, property types, statuses
   validation.py           server-side validation of all forms
-  price_model.py          PriceModel class: loads model.pkl once, predict()
+  price_model.py          PriceModel class: predict(), likely range, explain()
+                          ("why this price?" from the trees' decision paths)
   market_stats.py         numbers for the market statistics page
   routes/                 main, auth, properties, enquiries, estimate, statistics
   templates/              HTML pages (Jinja2)
   static/css/style.css    stylesheet
   static/js/live_estimate.js   live AI estimate on the add/edit form
+  static/js/what_if.js    what-if sliders and live chart on the estimate page
+  static/js/map.js        listings map with price tags
+  static/js/price_map.js  3D price map of the districts
 ml/
   generate_dataset.py     generates the synthetic Munich dataset
   train_model.py          trains + evaluates the models, saves the best one
@@ -57,7 +61,7 @@ ml/
   models/model.pkl        the trained model
   models/metrics.json     scores of the last training run
 scripts/init_db.py        creates the database with demo data
-tests/test_app.py         40 automated tests, named after the requirements (FR/NFR)
+tests/test_app.py         automated tests, named after the requirements (FR/NFR)
 docs/DATA_SOURCES.md      where the dataset's numbers come from
 start_demo.command        double-click on a Mac to reset the demo data and start the app
 ```
@@ -94,4 +98,12 @@ Extras:
   `python ml/train_model.py` from the website and shows its output.
 * **Enquiry status**: enquiries are new or answered; the menu shows how many are new.
 * **Map** (`/properties/map`): the search results on a map of Munich (Leaflet and
-  OpenStreetMap, needs internet), coloured by the AI price check.
+  OpenStreetMap, needs internet), as price tags coloured by the AI price check.
+* **Why this price?**: every estimate is split into a starting value and what
+  each input added or took away, shown as a chart. It follows each of the 300
+  trees from its root to the leaf the property ends in and credits every step
+  to the input that the split used, so the parts add up exactly to the estimate.
+* **What if?** (`/estimate/`): sliders for area, rooms and year; the price, the
+  range and the chart update live while you move them.
+* **3D price map** (`/statistics/price-map`): each district as a 3D column, its
+  height and colour from the average price per m² (MapLibre GL, needs internet).

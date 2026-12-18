@@ -126,6 +126,72 @@ class SystemTests(unittest.TestCase):
         self.assertIn("likely", self.client.get("/properties/1").get_data(as_text=True))
 
     @unittest.skipUnless(MODEL_READY, "model not trained")
+    def test_explanation_adds_up_to_the_estimate(self):
+        """Starting value + every input's part = the model's own estimate."""
+        model = PriceModel(Config.MODEL_PATH)
+        for case in [("Schwabing", 80, 3, "apartment", 2005),
+                     ("Perlach", 45, 2, "studio", 1972),
+                     ("Altstadt", 160, 5, "penthouse", 1912)]:
+            explanation = model.explain(*case)
+            total = explanation["start"] + sum(s["amount"] for s in explanation["steps"])
+            self.assertAlmostEqual(total, model.predict(*case), delta=1500)
+            self.assertEqual({s["feature"] for s in explanation["steps"]},
+                             {"district", "area_sqm", "rooms", "property_type", "year_built"})
+
+    @unittest.skipUnless(MODEL_READY, "model not trained")
+    def test_explanation_follows_the_data(self):
+        """A central district adds to the price, an outer one takes away."""
+        model = PriceModel(Config.MODEL_PATH)
+        def district_part(district):
+            steps = model.explain(district, 80, 3, "apartment", 2000)["steps"]
+            return next(s["amount"] for s in steps if s["feature"] == "district")
+        self.assertGreater(district_part("Altstadt"), 0)
+        self.assertLess(district_part("Trudering"), 0)
+
+    @unittest.skipUnless(MODEL_READY, "model not trained")
+    def test_why_this_price_is_shown(self):
+        html = self.client.post("/estimate/", data=dict(
+            district="Schwabing", property_type="apartment",
+            area_sqm="80", rooms="3", year_built="2005")).get_data(as_text=True)
+        self.assertIn("Why this price?", html)
+        self.assertIn("Starting point", html)
+        self.assertIn("Why does the AI estimate", self.client.get("/properties/1").get_data(as_text=True))
+
+    @unittest.skipUnless(MODEL_READY, "model not trained")
+    def test_api_returns_range_and_explanation(self):
+        data = self.client.get("/estimate/api?district=Schwabing&area_sqm=80&rooms=3"
+                               "&property_type=apartment&year_built=2005").get_json()
+        low, high = data["range"]
+        self.assertLess(low, data["estimated_price"])
+        self.assertGreater(high, data["estimated_price"])
+        self.assertEqual(len(data["explanation"]["steps"]), 5)
+        self.assertEqual(data["per_sqm"], round(data["estimated_price"] / 80))
+
+    def test_estimate_page_has_sliders(self):
+        html = self.client.get("/estimate/").get_data(as_text=True)
+        self.assertEqual(html.count('class="slider"'), 3)
+        self.assertIn("what_if.js", html)
+
+    def test_3d_price_map(self):
+        response = self.client.get("/statistics/price-map")
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("Munich property prices in 3D", html)
+        for district in ["Altstadt", "Pasing", "Trudering"]:
+            self.assertIn(district, html)
+        self.assertIn("integrity=", html)       # map library checked by the browser
+
+    def test_price_map_data(self):
+        from app.constants import DISTRICT_COORDINATES
+        from app.market_stats import district_map_data
+        districts = district_map_data(Config.DATASET_PATH, DISTRICT_COORDINATES)
+        self.assertEqual(len(districts), 12)
+        prices = [d["price_sqm"] for d in districts]
+        self.assertEqual(prices, sorted(prices, reverse=True))   # rank 1 is the dearest
+        self.assertEqual(sum(d["count"] for d in districts), 500)
+        self.assertEqual(district_map_data("missing.csv", DISTRICT_COORDINATES), [])
+
+    @unittest.skipUnless(MODEL_READY, "model not trained")
     def test_fr12_model_is_sensible(self):
         """Basic sanity checks on the trained model's behaviour."""
         model = PriceModel(Config.MODEL_PATH)

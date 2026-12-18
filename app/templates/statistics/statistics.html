@@ -3,7 +3,8 @@
 {% block content %}
   <h1>Market statistics</h1>
   <p class="muted">What the price model learned from the Munich dataset, and how accurate it is.
-     <a href="{{ url_for('statistics.dataset') }}">View the training dataset →</a></p>
+     <a href="{{ url_for('statistics.dataset') }}">View the training dataset →</a>
+     <a href="{{ url_for('statistics.price_map') }}">See the prices on a 3D map →</a></p>
   {% if g.user and g.user.role == "admin" %}
     <p><a class="btn" href="{{ url_for('statistics.train') }}">Train the model</a></p>
   {% endif %}

@@ -50,6 +50,14 @@
         <span class="label">Estimated market price</span>
         <strong class="price estimate big">{{ result.price|euro }}</strong>
         <p class="muted">≈ {{ result.per_sqm|euro }} per m²</p>
+        {% if result.range %}
+          <p class="estimate-range">Likely between <strong>{{ result.range[0]|euro }}</strong>
+             and <strong>{{ result.range[1]|euro }}</strong></p>
+          <p class="muted small">The range shows how much the model's 300 decision trees disagree:
+             a narrow range means the model is more certain.
+             {% if result.range_coverage %}In testing, the real price was inside this range for
+             {{ (result.range_coverage * 100)|round|int }}% of unseen properties.{% endif %}</p>
+        {% endif %}
         <p class="muted small">The estimate comes from a Random Forest model trained on
            Munich property data. It is a reference value, not a professional valuation.</p>
       {% else %}

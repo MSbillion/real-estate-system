@@ -200,6 +200,8 @@ td:first-child { min-width: 200px; }
 .dot-fair { background: #5f6b7a; }
 .dot-low  { background: #0f8a5f; }
 
+.estimate-range { margin: 4px 0; }
+
 /* ---------- Phones and small screens ---------- */
 @media (max-width: 760px) {
   .form-layout, .detail-layout { grid-template-columns: 1fr; }

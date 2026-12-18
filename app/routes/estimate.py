@@ -5,9 +5,10 @@ Price estimation (FR-4).
     GET        /estimate/api    the same prediction as JSON; used by the
                                 live estimate on the add/edit listing form
 """
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, current_app, jsonify, render_template, request
 
 from ..constants import DISTRICTS, PROPERTY_TYPES
+from ..market_stats import load_metrics
 from ..price_model import get_price_model
 from ..validation import validate_features
 
@@ -25,7 +26,10 @@ def estimate():
         if not errors:
             price = model.predict(**data)
             if price is not None:
-                result = {"price": price, "per_sqm": price / data["area_sqm"]}
+                metrics = load_metrics(current_app.config["METRICS_PATH"]) or {}
+                result = {"price": price, "per_sqm": price / data["area_sqm"],
+                          "range": model.predict_range(**data),
+                          "range_coverage": metrics.get("range_coverage")}
 
     return render_template("estimate/estimate.html",
                            values=values, errors=errors, result=result,

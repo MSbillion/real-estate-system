@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from config import Config                                         # noqa: E402
 from app.db import get_connection, refresh_estimates               # noqa: E402
 from app.price_model import (CATEGORICAL_FEATURES, FEATURES,       # noqa: E402
-                             NUMERIC_FEATURES, PriceModel)
+                             NUMERIC_FEATURES, PriceModel, tree_price_range)
 
 RANDOM_STATE = 42   # fixed seed, so every run gives the same result
 
@@ -111,6 +111,13 @@ def train(dataset_path, model_path, metrics_path, database_path=None, log=print)
         for f, value in sorted(per_feature.items(), key=lambda kv: -kv[1]):
             log(f"  {f:<15}{value * 100:5.1f}%")
 
+    # How often does the real price of a test property fall inside the range?
+    range_coverage = None
+    if hasattr(model, "estimators_"):
+        low, high = tree_price_range(best_pipeline, X_test)
+        range_coverage = float(((y_test >= low) & (y_test <= high)).mean())
+        log(f"Real price inside the estimated range: {range_coverage * 100:.0f}% of test properties")
+
     # 6. Save
     os.makedirs(os.path.dirname(model_path), exist_ok=True)
     joblib.dump(best_pipeline, model_path)
@@ -125,6 +132,7 @@ def train(dataset_path, model_path, metrics_path, database_path=None, log=print)
         "models": {name: {k: round(float(v), 4) for k, v in scores.items()}
                    for name, (_, scores) in results.items()},
         "feature_importance": {f: round(float(v), 4) for f, v in per_feature.items()},
+        "range_coverage": range_coverage,
     }
     with open(metrics_path, "w") as file:
         json.dump(metrics, file, indent=2)

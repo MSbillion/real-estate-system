@@ -113,6 +113,19 @@ class SystemTests(unittest.TestCase):
         self.assertEqual(self.client.get("/estimate/api?district=Pasing").status_code, 400)
 
     @unittest.skipUnless(MODEL_READY, "model not trained")
+    def test_price_range_contains_estimate(self):
+        model = PriceModel(Config.MODEL_PATH)
+        estimate = model.predict("Schwabing", 80, 3, "apartment", 2005)
+        low, high = model.predict_range("Schwabing", 80, 3, "apartment", 2005)
+        self.assertLess(low, estimate)
+        self.assertGreater(high, estimate)
+        html = self.client.post("/estimate/", data=dict(
+            district="Schwabing", property_type="apartment",
+            area_sqm="80", rooms="3", year_built="2005")).get_data(as_text=True)
+        self.assertIn("Likely between", html)
+        self.assertIn("likely", self.client.get("/properties/1").get_data(as_text=True))
+
+    @unittest.skipUnless(MODEL_READY, "model not trained")
     def test_fr12_model_is_sensible(self):
         """Basic sanity checks on the trained model's behaviour."""
         model = PriceModel(Config.MODEL_PATH)

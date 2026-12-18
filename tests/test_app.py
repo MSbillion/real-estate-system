@@ -323,6 +323,16 @@ class SystemTests(unittest.TestCase):
         html = self.client.get("/properties/map?type=house").get_data(as_text=True)
         self.assertIn("2 listings in Munich", html)
 
+    def test_method_beats_baseline_on_real_sales(self):
+        from ml.evaluate_real_data import load_ames, run
+        sales = load_ames()
+        self.assertEqual(list(sales.columns),
+                         ["district", "area_sqm", "rooms", "property_type", "year_built", "price"])
+        self.assertFalse(sales.isna().any().any())
+        results = run(log=lambda line: None)["results"]
+        self.assertLess(results["Random Forest"]["MAPE"],
+                        results["District average (no ML)"]["MAPE"])
+
     def test_price_comparison_rule(self):
         from app.price_model import compare_price
         self.assertEqual(compare_price(100, None), None)

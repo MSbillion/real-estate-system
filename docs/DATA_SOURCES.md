@@ -137,11 +137,41 @@ These numbers are not taken from a source. They are written in
 With real sales data (for example an export from an estate agency), only the
 CSV file would change: the training, testing and the website stay the same.
 
-## 7. How to reproduce
+## 7. Check of the method on real sales
+
+Because the Munich rows are generated, the same method was also tested on
+real sales, in `ml/evaluate_real_data.py`. The website does not use this data.
+
+* Dataset: Ames Housing, 2,930 house sales recorded by the city assessor of
+  Ames, Iowa, USA, 2006 to 2010. De Cock, D. (2011). Ames, Iowa: Alternative to
+  the Boston Housing Data as an End of Semester Regression Project. Journal of
+  Statistics Education, 19(3). http://jse.amstat.org/v19n3/decock/AmesHousing.txt
+* Same five inputs: Neighborhood → district, above-ground living area (sq ft
+  converted to m²) → area, total rooms above ground → rooms, building type
+  (single-family house, townhouse, duplex, two-family) → type, year built.
+* Cleaning: only normal sales are kept (no foreclosures, family sales or
+  unfinished new builds), and the five houses over 4,000 sq ft are removed, as
+  the dataset's author recommends. 2,412 sales remain.
+* Same split (80/20, random_state 42), same models and same scores.
+
+| Method | R² | Mean absolute error | Mean % error |
+|---|---|---|---|
+| District average × area (no machine learning) | 0.687 | $ 27,659 | 16.5% |
+| Linear Regression | 0.813 | $ 20,781 | 12.1% |
+| Random Forest | 0.818 | $ 19,670 | 11.3% |
+
+On real sales the error is higher than on the Munich dataset (8.8%), as
+expected: real prices also depend on condition, quality, lot size and other
+factors that the five inputs do not include. Random Forest still gives the
+lowest error and clearly beats the simple district average, so the method
+works on real data.
+
+## 8. How to reproduce
 
 ```
 python ml/generate_dataset.py     # creates ml/data/properties.csv (500 rows)
 python ml/train_model.py          # trains and tests the model, saves it
+python ml/evaluate_real_data.py   # checks the same method on real sales
 ```
 
 Or log in as admin and use Statistics → "Train the model".

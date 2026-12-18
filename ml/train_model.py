@@ -48,8 +48,16 @@ def build_pipeline(regressor):
     return Pipeline([("preprocess", preprocess), ("model", regressor)])
 
 
+def candidate_models():
+    return {
+        "Linear Regression": LinearRegression(),
+        "Random Forest": RandomForestRegressor(
+            n_estimators=300, min_samples_leaf=2, random_state=RANDOM_STATE),
+    }
+
+
 def evaluate(pipeline, X_test, y_test):
-    """Scores in euros: predicted price per m² x area against the real price."""
+    """Predicted price per m² x area against the real price."""
     predictions = pipeline.predict(X_test) * X_test["area_sqm"]
     return {
         "R2": r2_score(y_test, predictions),
@@ -74,11 +82,7 @@ def train(dataset_path, model_path, metrics_path, database_path=None, log=print)
     log(f"Training rows: {len(X_train)}   Test rows: {len(X_test)}\n")
 
     # 3 + 4. Train and compare
-    candidates = {
-        "Linear Regression": LinearRegression(),
-        "Random Forest": RandomForestRegressor(
-            n_estimators=300, min_samples_leaf=2, random_state=RANDOM_STATE),
-    }
+    candidates = candidate_models()
     log(f"{'Model':<20}{'R²':>8}{'Mean abs. error':>20}{'Mean % error':>15}")
     results = {}
     for name, regressor in candidates.items():

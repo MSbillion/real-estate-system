@@ -51,11 +51,13 @@ app/
 ml/
   generate_dataset.py     generates the synthetic Munich dataset
   train_model.py          trains + evaluates the models, saves the best one
+  evaluate_real_data.py   tests the same method on 2,930 real house sales (Ames, USA)
+  data/AmesHousing.txt    the Ames Housing dataset (De Cock, 2011)
   data/properties.csv     the dataset
   models/model.pkl        the trained model
   models/metrics.json     scores of the last training run
 scripts/init_db.py        creates the database with demo data
-tests/test_app.py         39 automated tests, named after the requirements (FR/NFR)
+tests/test_app.py         40 automated tests, named after the requirements (FR/NFR)
 docs/DATA_SOURCES.md      where the dataset's numbers come from
 start_demo.command        double-click on a Mac to reset the demo data and start the app
 ```
@@ -72,6 +74,10 @@ start_demo.command        double-click on a Mac to reset the demo data and start
   the one with the lowest mean percentage error is saved.
 * **Result on the 20% test set:** Random Forest: R² 0.93, mean absolute
   error ≈ €102,000, mean error 8.8%.
+* **Check on real sales:** `python ml/evaluate_real_data.py` runs the same
+  pipeline on the Ames Housing dataset (real sales, USA, 2006 to 2010).
+  Random Forest: 11.3% mean error, against 16.5% for a simple district
+  average without machine learning.
 
 ## Requirements covered
 

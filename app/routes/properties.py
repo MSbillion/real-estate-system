@@ -111,10 +111,12 @@ def saved_ids():
 def toggle_saved(property_id):
     if db.get_property(property_id) is None:
         abort(404)
-    saved = [i for i in saved_ids() if i != property_id]
-    is_saved = len(saved) == len(saved_ids())         # it was not saved yet
+    saved = saved_ids()
+    is_saved = property_id not in saved
     if is_saved:
         saved = ([property_id] + saved)[:MAX_SAVED]
+    else:
+        saved = [i for i in saved if i != property_id]
     session["saved"] = saved
     if request.headers.get("X-Requested-With") == "fetch":
         return jsonify(saved=is_saved, count=len(saved))
@@ -155,7 +157,7 @@ def active_filter_chips(filters):
 def list_properties():
     filters = read_search_filters(request.args)
     results = db.search_properties(filters)
-    pages = max(1, -(-len(results) // PER_PAGE))       # round up
+    pages = max(1, math.ceil(len(results) / PER_PAGE))
     page = min(max(_parse(request.args.get("page"), int) or 1, 1), pages)
     shown = results[(page - 1) * PER_PAGE: page * PER_PAGE]
     page_args = {k: v for k, v in request.args.items() if k != "page"}

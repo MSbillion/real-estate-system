@@ -21,7 +21,7 @@
           <span class="label">AI estimate</span>
           <strong class="price estimate">{{ prop.estimated_price|euro }}</strong>
           {% if price_range %}
-            <span class="muted small">likely {{ price_range[0]|euro }} to {{ price_range[1]|euro }}</span>
+            <span class="muted small price-range">likely {{ price_range[0]|euro }} to {{ price_range[1]|euro }}</span>
           {% endif %}
         </div>
         <div>{{ price_comparison(prop.price, prop.estimated_price) }}</div>

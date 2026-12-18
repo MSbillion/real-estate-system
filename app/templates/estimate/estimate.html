@@ -1,13 +1,15 @@
 {% extends "base.html" %}
-{% from "_macros.html" import field_error %}
+{% from "_macros.html" import field_error, price_explanation %}
 {% block title %}Price estimate{% endblock %}
 {% block content %}
   <h1>AI price estimate</h1>
   <p class="muted">Enter the characteristics of a property in Munich and get an estimated
-     market price from our machine-learning model.</p>
+     market price from our machine-learning model. Move the sliders to see how the price
+     changes: what if the flat was bigger, newer or in another district?</p>
 
-  <div class="form-layout">
-    <form method="post" class="form panel" novalidate>
+  <div class="form-layout estimate-layout">
+    <form method="post" class="form panel" id="estimate-form" novalidate
+          data-api="{{ url_for('estimate.estimate_api') }}">
       <label>District *
         <select name="district" required>
           <option value="">-- choose --</option>
@@ -26,45 +28,59 @@
         </select>
         {{ field_error(errors, 'property_type') }}
       </label>
-      <div class="row">
-        <label>Area (m²) *
+
+      {# Each number has a slider for quick "what if" changes; what_if.js keeps them in step #}
+      <label>Area (m²) *
+        <span class="slider-row">
+          <input type="range" class="slider" data-for="area_sqm" min="15" max="300" step="1"
+                 value="{{ values.get('area_sqm') or 80 }}" aria-label="Area slider">
           <input name="area_sqm" type="number" min="10" max="1000" value="{{ values.get('area_sqm', '') }}" required>
-          {{ field_error(errors, 'area_sqm') }}
-        </label>
-        <label>Rooms *
+        </span>
+        {{ field_error(errors, 'area_sqm') }}
+      </label>
+      <label>Rooms *
+        <span class="slider-row">
+          <input type="range" class="slider" data-for="rooms" min="1" max="10" step="1"
+                 value="{{ values.get('rooms') or 3 }}" aria-label="Rooms slider">
           <input name="rooms" type="number" min="1" max="20" value="{{ values.get('rooms', '') }}" required>
-          {{ field_error(errors, 'rooms') }}
-        </label>
-        <label>Year built *
-          <input name="year_built" type="number" min="1800" value="{{ values.get('year_built', '') }}" required>
-          {{ field_error(errors, 'year_built') }}
-        </label>
-      </div>
+        </span>
+        {{ field_error(errors, 'rooms') }}
+      </label>
+      <label>Year built *
+        <span class="slider-row">
+          <input type="range" class="slider" data-for="year_built" min="1850" max="{{ this_year }}" step="1"
+                 value="{{ values.get('year_built') or 2000 }}" aria-label="Year slider">
+          <input name="year_built" type="number" min="1800" max="{{ this_year }}" value="{{ values.get('year_built', '') }}" required>
+        </span>
+        {{ field_error(errors, 'year_built') }}
+      </label>
       <button type="submit" class="btn" {% if not model_ready %}disabled{% endif %}>Estimate price</button>
+      <p class="muted small" id="live-note">With JavaScript on, the estimate updates by itself as you change the form.</p>
     </form>
 
-    <aside class="panel estimate-side">
+    <aside class="panel estimate-side" id="estimate-result">
       {% if not model_ready %}
         <p>The price model has not been trained yet. Run <code>python ml/train_model.py</code>.</p>
-      {% elif result %}
-        <span class="label">Estimated market price</span>
-        <strong class="price estimate big">{{ result.price|euro }}</strong>
-        <p class="muted">≈ {{ result.per_sqm|euro }} per m²</p>
-        {% if result.range %}
-          <p class="estimate-range">Likely between <strong>{{ result.range[0]|euro }}</strong>
-             and <strong>{{ result.range[1]|euro }}</strong></p>
-          <p class="muted small">The range shows how much the model's 300 decision trees disagree:
-             a narrow range means the model is more certain.
-             {% if result.range_coverage %}In testing, the real price was inside this range for
-             {{ (result.range_coverage * 100)|round|int }}% of unseen properties.{% endif %}</p>
-        {% endif %}
-        <p class="muted small">The estimate comes from a Random Forest model trained on
-           Munich property data. It is a reference value, not a professional valuation.</p>
       {% else %}
         <span class="label">Estimated market price</span>
-        <strong class="price estimate big">-</strong>
-        <p class="muted">Fill in the form to get an estimate.</p>
+        <strong class="price estimate big" id="est-price">{{ result.price|euro if result else "-" }}</strong>
+        <p class="muted" id="est-sqm">{% if result %}≈ {{ result.per_sqm|euro }} per m²{% else %}Fill in the form to get an estimate.{% endif %}</p>
+        <p class="estimate-range" id="est-range" {% if not (result and result.range) %}hidden{% endif %}>
+          {% if result and result.range %}Likely between <strong>{{ result.range[0]|euro }}</strong>
+             and <strong>{{ result.range[1]|euro }}</strong>{% endif %}</p>
+        <p class="muted small">The range shows how much the model's 300 decision trees disagree:
+           a narrow range means the model is more certain.
+           {% if range_coverage %}In testing, the real price was inside this range for
+           {{ (range_coverage * 100)|round|int }}% of unseen properties.{% endif %}</p>
+
+        <div id="est-explain">{{ price_explanation(result.explanation if result else None) }}</div>
+
+        <p class="muted small">The estimate comes from a Random Forest model trained on
+           Munich property data. It is a reference value, not a professional valuation.</p>
       {% endif %}
     </aside>
   </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/what_if.js') }}"></script>
 {% endblock %}

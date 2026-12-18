@@ -79,6 +79,7 @@ def render_detail(prop, enquiry_values=None, enquiry_errors=None, status=200):
     return render_template(
         "properties/detail.html", prop=prop, can_modify=can_modify(prop),
         price_range=get_price_model().predict_range_for(prop),
+        explanation=get_price_model().explain_for(prop),
         enquiry_values=enquiry_values or {}, enquiry_errors=enquiry_errors or {},
     ), status
 

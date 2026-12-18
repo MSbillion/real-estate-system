@@ -69,8 +69,9 @@ def register_template_helpers(app):
         return "-" if value is None else f"€ {value:,.0f}"
 
     # A global rather than a context variable, so imported macros can use it
-    from .price_model import compare_price
+    from .price_model import compare_price, waterfall
     app.jinja_env.globals["compare_price"] = compare_price
+    app.jinja_env.globals["waterfall"] = waterfall
 
     @app.context_processor
     def inject_labels():

@@ -16,3 +16,24 @@
 {% macro field_error(errors, field) %}
   {% if errors[field] %}<span class="error">{{ errors[field] }}</span>{% endif %}
 {% endmacro %}
+
+{# "Why this price?" chart. The same markup is built by static/js/what_if.js #}
+{% macro price_explanation(explanation) %}
+  {% if explanation %}
+  <div class="explain" id="explain">
+    <h3>Why this price?</h3>
+    <p class="muted small">How each feature moved the estimate, starting from the average
+       price per m² the model learned (<span class="nowrap">{{ explanation.start_per_sqm|euro }}</span>).</p>
+    <div class="explain-rows">
+      {% for row in waterfall(explanation) %}
+        <div class="explain-row explain-{{ row.kind }}">
+          <span class="explain-label">{{ row.label }} <em>{{ row.value }}</em></span>
+          <span class="explain-track"><i style="left: {{ '%.1f'|format(row.left) }}%; width: {{ '%.1f'|format(row.width) }}%"></i></span>
+          <span class="explain-amount">{% if row.kind in ('up', 'down') %}{{ '+' if row.amount >= 0 else '−' }}{% endif %}{{ row.amount|abs|euro }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <p class="muted small">Amounts are rounded to € 100, so they can differ a little from the estimate.</p>
+  </div>
+  {% endif %}
+{% endmacro %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import price_comparison, field_error %}
+{% from "_macros.html" import price_comparison, field_error, price_explanation %}
 {% block title %}{{ prop.title }}{% endblock %}
 {% block content %}
   <p><a href="{{ url_for('properties.list_properties') }}">← Back to search</a></p>
@@ -28,6 +28,13 @@
       </div>
 
       <p>{{ prop.description or "" }}</p>
+
+      {% if explanation %}
+        <details class="panel explain-panel">
+          <summary>Why does the AI estimate {{ prop.estimated_price|euro }}?</summary>
+          {{ price_explanation(explanation) }}
+        </details>
+      {% endif %}
 
       <dl class="facts">
         <dt>Address</dt>    <dd>{{ prop.address or "-" }}</dd>

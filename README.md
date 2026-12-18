@@ -44,7 +44,8 @@ app/
   validation.py           server-side validation of all forms
   price_model.py          PriceModel class: predict(), likely range, explain()
                           ("why this price?" from the trees' decision paths)
-  market_stats.py         numbers for the market statistics page
+  market_stats.py         numbers for the market statistics page and the 3D map
+  comparables.py          the most similar properties of the dataset
   routes/                 main, auth, properties, enquiries, estimate, statistics
   templates/              HTML pages (Jinja2)
   static/css/style.css    stylesheet
@@ -52,6 +53,7 @@ app/
   static/js/what_if.js    what-if sliders and live chart on the estimate page
   static/js/map.js        listings map with price tags
   static/js/price_map.js  3D price map of the districts
+  static/data/munich_districts.geojson   district shapes (OpenStreetMap, ODbL)
 ml/
   generate_dataset.py     generates the synthetic Munich dataset
   train_model.py          trains + evaluates the models, saves the best one
@@ -61,6 +63,7 @@ ml/
   models/model.pkl        the trained model
   models/metrics.json     scores of the last training run
 scripts/init_db.py        creates the database with demo data
+scripts/build_district_shapes.py   builds the district shapes from OpenStreetMap data
 tests/test_app.py         automated tests, named after the requirements (FR/NFR)
 docs/DATA_SOURCES.md      where the dataset's numbers come from
 start_demo.command        double-click on a Mac to reset the demo data and start the app
@@ -105,5 +108,9 @@ Extras:
   to the input that the split used, so the parts add up exactly to the estimate.
 * **What if?** (`/estimate/`): sliders for area, rooms and year; the price, the
   range and the chart update live while you move them.
-* **3D price map** (`/statistics/price-map`): each district as a 3D column, its
-  height and colour from the average price per m² (MapLibre GL, needs internet).
+* **3D price map** (`/statistics/price-map`): each district raised in its real
+  shape, the height and colour from the average price per m², on an
+  OpenStreetMap vector map with 3D buildings close up (MapLibre GL and
+  OpenFreeMap, needs internet).
+* **Similar properties**: on every listing and estimate, the five most similar
+  properties of the dataset and the price they suggest, next to the AI estimate.

@@ -37,3 +37,32 @@
   </div>
   {% endif %}
 {% endmacro %}
+
+{# Similar properties from the dataset. what_if.js redraws the same table #}
+{% macro comparables_table(comparables, estimate=None) %}
+  {% if comparables %}
+  <div class="comparables" id="comparables">
+    <h3>Similar properties</h3>
+    <p class="muted small comparables-summary">The {{ comparables.rows|length }} most similar properties in
+       the dataset cost <span class="nowrap">{{ comparables.average_sqm|euro }}</span> per m² on average,
+       which suggests <strong class="nowrap">{{ comparables.suggested_price|euro }}</strong>{% if estimate %}
+       (AI estimate: <span class="nowrap">{{ estimate|euro }}</span>){% endif %}.</p>
+    {% if comparables.rows[0].similarity < 50 %}
+      <p class="small comparables-warning">No really close match in the dataset, so this comparison is only rough.</p>
+    {% endif %}
+    <table class="table comparables-table">
+      <thead><tr><th>Match</th><th>District</th><th>Type</th><th>Area</th><th>Rooms</th><th>Year</th><th>Price</th><th>Per m²</th></tr></thead>
+      <tbody>
+        {% for c in comparables.rows %}
+          <tr>
+            <td><span class="match" style="--match: {{ c.similarity }}%">{{ c.similarity }}%</span></td>
+            <td>{{ c.district }}</td><td>{{ c.property_type|capitalize }}</td>
+            <td>{{ c.area_sqm|num }} m²</td><td>{{ c.rooms }}</td><td>{{ c.year_built }}</td>
+            <td class="nowrap">{{ c.price|euro }}</td><td class="nowrap">{{ c.price_sqm|euro }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+{% endmacro %}

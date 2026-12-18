@@ -114,6 +114,52 @@
     });
   }
 
+  // The same table as comparables_table() in templates/_macros.html
+  function drawComparables(comparables, estimate) {
+    const panel = document.getElementById("est-comparables");
+    if (!panel) return;
+    panel.hidden = false;
+    panel.innerHTML =
+      '<div class="comparables" id="comparables"><h3>Similar properties</h3>' +
+      '<p class="muted small comparables-summary"></p>' +
+      '<table class="table comparables-table"><thead><tr><th>Match</th><th>District</th>' +
+      "<th>Type</th><th>Area</th><th>Rooms</th><th>Year</th><th>Price</th><th>Per m²</th>" +
+      "</tr></thead><tbody></tbody></table></div>";
+
+    const summary = panel.querySelector(".comparables-summary");
+    const suggested = document.createElement("strong");
+    suggested.className = "nowrap";
+    suggested.textContent = money(comparables.suggested_price);
+    summary.append("The " + comparables.rows.length + " most similar properties in the dataset cost " +
+                   money(comparables.average_sqm) + " per m² on average, which suggests ",
+                   suggested, " (AI estimate: " + money(estimate) + ").");
+    if (comparables.rows[0].similarity < 50) {
+      summary.insertAdjacentHTML("afterend", '<p class="small comparables-warning">No really close match ' +
+        "in the dataset, so this comparison is only rough.</p>");
+    }
+
+    const body = panel.querySelector("tbody");
+    comparables.rows.forEach(function (c) {
+      const tr = document.createElement("tr");
+      const match = document.createElement("span");
+      match.className = "match";
+      match.style.setProperty("--match", c.similarity + "%");
+      match.textContent = c.similarity + "%";
+      const first = document.createElement("td");
+      first.appendChild(match);
+      tr.appendChild(first);
+      [c.district, c.property_type.charAt(0).toUpperCase() + c.property_type.slice(1),
+       euro.format(c.area_sqm) + " m²", c.rooms, c.year_built,
+       money(c.price), money(c.price_sqm)].forEach(function (value, i) {
+        const td = document.createElement("td");
+        if (i >= 5) td.className = "nowrap";
+        td.textContent = value;
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+  }
+
   async function update() {
     const params = new URLSearchParams();
     for (const name of FEATURES) {
@@ -140,6 +186,7 @@
         rangeBox.children[1].textContent = money(data.range[1]);
       }
       if (data.explanation) drawExplanation(data.explanation);
+      if (data.comparables) drawComparables(data.comparables, data.estimated_price);
     } catch (error) {
       note.textContent = "Could not reach the server.";
     }

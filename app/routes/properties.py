@@ -13,10 +13,11 @@ An admin can change any listing; an agent only the listings they created.
 """
 import math
 
-from flask import (Blueprint, abort, flash, g, redirect, render_template,
+from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template,
                    request, url_for)
 
 from .. import db
+from ..comparables import comparables_for
 from ..constants import (DEFAULT_CITY, DISTRICT_COORDINATES, DISTRICTS,
                          PROPERTY_TYPES, STATUSES, STATUS_LABELS)
 from ..price_model import compare_price, get_price_model
@@ -80,6 +81,7 @@ def render_detail(prop, enquiry_values=None, enquiry_errors=None, status=200):
         "properties/detail.html", prop=prop, can_modify=can_modify(prop),
         price_range=get_price_model().predict_range_for(prop),
         explanation=get_price_model().explain_for(prop),
+        comparables=comparables_for(current_app.config["DATASET_PATH"], prop),
         enquiry_values=enquiry_values or {}, enquiry_errors=enquiry_errors or {},
     ), status
 

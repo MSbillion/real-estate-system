@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import field_error, price_explanation %}
+{% from "_macros.html" import field_error, price_explanation, comparables_table %}
 {% block title %}Price estimate{% endblock %}
 {% block content %}
   <h1>AI price estimate</h1>
@@ -79,6 +79,10 @@
            Munich property data. It is a reference value, not a professional valuation.</p>
       {% endif %}
     </aside>
+  </div>
+
+  <div class="panel comparables-panel" id="est-comparables" {% if not (result and result.comparables) %}hidden{% endif %}>
+    {{ comparables_table(result.comparables if result else None, result.price if result else None) }}
   </div>
 {% endblock %}
 {% block scripts %}

@@ -247,7 +247,7 @@ td:first-child { min-width: 200px; }
               background: #e7eef5; color: var(--primary); font-size: 0.9rem; }
 .map-tabs a.active { background: var(--primary); color: #fff; }
 .price-map-layout { display: grid; grid-template-columns: 1fr 280px; gap: 20px; align-items: start; }
-.price-map { height: 560px; }
+.price-map { height: 600px; }
 .map-controls { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
 .map-controls .check { display: flex; gap: 6px; align-items: center; margin: 0; }
 .map-controls .check input { width: auto; }
@@ -278,3 +278,14 @@ td:first-child { min-width: 200px; }
 .price-tag-high { background: #b3261e; }
 .price-tag-low { background: #0f8a5f; }
 .price-tag-fair { background: #5f6b7a; }
+
+/* ---------- Similar properties ---------- */
+.comparables h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.comparables-panel { margin-top: 24px; }
+.comparables-table { margin-top: 10px; }
+.comparables-table td, .comparables-table th { padding: 8px 10px; }
+.comparables-table td:first-child { min-width: 0; }
+.match { display: inline-block; min-width: 52px; padding: 2px 6px; border-radius: 4px; font-weight: 600;
+         font-size: 0.82rem; color: #fff; text-align: center;
+         background: linear-gradient(90deg, var(--accent) var(--match), #9aa7b6 var(--match)); }
+.comparables-warning { color: #8a5a00; margin: 4px 0 0; }

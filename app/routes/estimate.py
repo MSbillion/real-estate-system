@@ -3,7 +3,8 @@ Price estimation (FR-4).
 
     GET, POST  /estimate/       form with property features -> predicted price
     GET        /estimate/api    the same prediction as JSON, with the likely
-                                range and the "why this price?" breakdown;
+                                range, the "why this price?" breakdown and the
+                                most similar properties of the dataset;
                                 used by the live estimate on the listing form
                                 and by the what-if sliders
 """
@@ -11,6 +12,7 @@ from datetime import date
 
 from flask import Blueprint, current_app, jsonify, render_template, request
 
+from ..comparables import find_comparables
 from ..constants import DISTRICTS, PROPERTY_TYPES
 from ..market_stats import load_metrics
 from ..price_model import get_price_model
@@ -33,7 +35,9 @@ def estimate():
             if price is not None:
                 result = {"price": price, "per_sqm": price / data["area_sqm"],
                           "range": model.predict_range(**data),
-                          "explanation": model.explain(**data)}
+                          "explanation": model.explain(**data),
+                          "comparables": find_comparables(
+                              current_app.config["DATASET_PATH"], **data)}
 
     return render_template("estimate/estimate.html",
                            values=values, errors=errors, result=result,
@@ -57,4 +61,5 @@ def estimate_api():
     return jsonify({"estimated_price": price,
                     "per_sqm": round(price / data["area_sqm"]),
                     "range": model.predict_range(**data),
-                    "explanation": model.explain(**data)})
+                    "explanation": model.explain(**data),
+                    "comparables": find_comparables(current_app.config["DATASET_PATH"], **data)})

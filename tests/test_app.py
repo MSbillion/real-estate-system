@@ -191,6 +191,54 @@ class SystemTests(unittest.TestCase):
         self.assertEqual(sum(d["count"] for d in districts), 500)
         self.assertEqual(district_map_data("missing.csv", DISTRICT_COORDINATES), [])
 
+    def test_district_shapes_file(self):
+        import json
+        from app.constants import DISTRICTS
+        path = os.path.join(os.path.dirname(__file__), "..", "app", "static", "data",
+                            "munich_districts.geojson")
+        with open(path, encoding="utf-8") as file:
+            shapes = json.load(file)["features"]
+        self.assertEqual(len(shapes), 25)                       # Munich's city districts
+        linked = {f["properties"]["district"] for f in shapes} - {None}
+        self.assertEqual(linked, set(DISTRICTS))                # every dataset district has a shape
+
+    def test_district_shape_helpers(self):
+        from scripts.build_district_shapes import join_ways, simplify
+        # Two halves of a square, one of them in the wrong direction, become one closed ring
+        rings = join_ways([[(0, 0), (1, 0), (1, 1)], [(0, 0), (0, 1), (1, 1)]])
+        self.assertEqual(len(rings), 1)
+        self.assertEqual(rings[0][0], rings[0][-1])
+        self.assertEqual(len(rings[0]), 5)
+        # A point that hardly leaves the straight line is dropped, a corner is kept
+        self.assertEqual(simplify([(0, 0), (1, 0.00001), (2, 0)], 0.001), [(0, 0), (2, 0)])
+        self.assertEqual(len(simplify([(0, 0), (1, 1), (2, 0)], 0.001)), 3)
+
+    def test_similar_properties(self):
+        from app.comparables import find_comparables
+        result = find_comparables(Config.DATASET_PATH, "Schwabing", 80, 3, "apartment", 2005)
+        rows = result["rows"]
+        self.assertEqual(len(rows), 5)
+        self.assertTrue(all(r["district"] == "Schwabing" for r in rows))
+        similarities = [r["similarity"] for r in rows]
+        self.assertEqual(similarities, sorted(similarities, reverse=True))   # closest first
+        average = sum(r["price_sqm"] for r in rows) / 5
+        self.assertAlmostEqual(result["suggested_price"], average * 80, delta=1000)
+        self.assertIsNone(find_comparables("missing.csv", "Schwabing", 80, 3, "apartment", 2005))
+
+    def test_identical_property_is_a_perfect_match(self):
+        from app.comparables import find_comparables
+        first = __import__("pandas").read_csv(Config.DATASET_PATH).iloc[0]
+        result = find_comparables(Config.DATASET_PATH, first["district"], first["area_sqm"],
+                                  first["rooms"], first["property_type"], first["year_built"])
+        self.assertEqual(result["rows"][0]["similarity"], 100)
+
+    @unittest.skipUnless(MODEL_READY, "model not trained")
+    def test_similar_properties_are_shown(self):
+        self.assertIn("Similar properties", self.client.get("/properties/1").get_data(as_text=True))
+        data = self.client.get("/estimate/api?district=Pasing&area_sqm=70&rooms=3"
+                               "&property_type=apartment&year_built=1995").get_json()
+        self.assertEqual(len(data["comparables"]["rows"]), 5)
+
     @unittest.skipUnless(MODEL_READY, "model not trained")
     def test_fr12_model_is_sensible(self):
         """Basic sanity checks on the trained model's behaviour."""

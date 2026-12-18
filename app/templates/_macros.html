@@ -116,27 +116,44 @@
 {% endmacro %}
 
 
-{# One listing card, used on the search page and the home page #}
-{% macro listing_card(p, status_labels) %}
-  <a class="card" href="{{ url_for('properties.detail', property_id=p.id) }}">
-    <div class="card-photo type-{{ p.property_type }}">
-      {{ property_art(p.property_type) }}
-      <span class="status status-{{ p.status }}">{{ status_labels[p.status] }}</span>
-      <span class="card-type">{{ p.property_type|capitalize }}</span>
-    </div>
-    <div class="card-body">
-      <p class="card-location">{{ p.district }}, {{ p.city }}</p>
-      <h2 class="card-title">{{ p.title }}</h2>
-      <p class="card-facts">
-        <span>{{ p.area_sqm|num }} m²</span>
-        <span>{{ p.rooms }} room{{ "" if p.rooms == 1 else "s" }}</span>
-        <span>Built {{ p.year_built }}</span>
-      </p>
-      <div class="card-prices">
-        <p class="card-price">{{ p.price|euro }}</p>
-        {% if p.estimated_price %}<p class="card-estimate">AI {{ p.estimated_price|euro }}</p>{% endif %}
+{# One listing card, used on the search, saved and home pages.
+   Import it "with context", because it uses request, status_labels and saved_ids. #}
+{% macro listing_card(p) %}
+  <div class="card-wrap">
+    <a class="card" href="{{ url_for('properties.detail', property_id=p.id) }}">
+      <div class="card-photo type-{{ p.property_type }}">
+        {{ property_art(p.property_type) }}
+        <span class="status status-{{ p.status }}">{{ status_labels[p.status] }}</span>
       </div>
-      {{ price_comparison(p.price, p.estimated_price) }}
-    </div>
-  </a>
+      <div class="card-body">
+        <p class="card-location">{{ p.district }} · {{ p.property_type|capitalize }}</p>
+        <h2 class="card-title">{{ p.title }}</h2>
+        <p class="card-facts">
+          <span>{{ p.area_sqm|num }} m²</span>
+          <span>{{ p.rooms }} room{{ "" if p.rooms == 1 else "s" }}</span>
+          <span>Built {{ p.year_built }}</span>
+        </p>
+        <div class="card-prices">
+          <p class="card-price">{{ p.price|euro }}</p>
+          {% if p.estimated_price %}<p class="card-estimate">AI {{ p.estimated_price|euro }}</p>{% endif %}
+        </div>
+        {{ price_comparison(p.price, p.estimated_price) }}
+      </div>
+    </a>
+    {{ save_button(p.id) }}
+  </div>
+{% endmacro %}
+
+
+{# Heart button; works as a plain form, and save.js makes it work without reloading #}
+{% macro save_button(property_id, label=False) %}
+  {% set is_saved = property_id in saved_ids %}
+  <form class="save-form" method="post" action="{{ url_for('properties.toggle_saved', property_id=property_id) }}">
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    <button type="submit" class="save-btn{{ ' is-saved' if is_saved }}{{ ' save-btn-label' if label }}"
+            aria-pressed="{{ 'true' if is_saved else 'false' }}" title="Save this listing">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.9 1.2 5.3 3 1.4-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>
+      {% if label %}<span>{{ "Saved" if is_saved else "Save" }}</span>{% endif %}
+    </button>
+  </form>
 {% endmacro %}

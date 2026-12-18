@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import listing_card with context %}
+{% block title %}Saved listings{% endblock %}
+{% block content %}
+  <h1>Saved listings</h1>
+  {% if properties %}
+    <p class="muted">{{ properties|length }} saved listing{{ "" if properties|length == 1 else "s" }}.
+       They are kept in this browser, so you do not need an account.</p>
+    <div class="cards">
+      {% for p in properties %}{{ listing_card(p) }}{% endfor %}
+    </div>
+  {% else %}
+    <div class="panel empty">
+      <p>You have not saved any listings yet.</p>
+      <p class="muted">Click the heart on a listing to keep it here and compare it later.</p>
+      <a class="btn" href="{{ url_for('properties.list_properties') }}">Browse listings</a>
+    </div>
+  {% endif %}
+{% endblock %}

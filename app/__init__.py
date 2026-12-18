@@ -1,6 +1,6 @@
 """Flask application factory. A factory lets the tests create the app with a
 separate test database."""
-from flask import Flask, render_template
+from flask import Flask, render_template, session
 
 from config import Config
 
@@ -75,4 +75,4 @@ def register_template_helpers(app):
 
     @app.context_processor
     def inject_labels():
-        return {"status_labels": STATUS_LABELS}
+        return {"status_labels": STATUS_LABELS, "saved_ids": session.get("saved", [])}

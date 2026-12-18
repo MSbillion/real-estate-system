@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import listing_card %}
+{% from "_macros.html" import listing_card with context %}
 {% block title %}Home{% endblock %}
 {% block content %}
   <section class="hero">
@@ -69,7 +69,7 @@
     <p class="muted">These asking prices are lower than what the model expects for a similar property.
        It is worth a closer look, though a low price can also have a reason the data does not show.</p>
     <div class="cards">
-      {% for p in deals %}{{ listing_card(p, status_labels) }}{% endfor %}
+      {% for p in deals %}{{ listing_card(p) }}{% endfor %}
     </div>
   </section>
   {% endif %}
@@ -80,7 +80,7 @@
       <a href="{{ url_for('properties.list_properties') }}">All {{ stats.total }} listings →</a>
     </div>
     <div class="cards">
-      {% for p in latest %}{{ listing_card(p, status_labels) }}{% endfor %}
+      {% for p in latest %}{{ listing_card(p) }}{% endfor %}
     </div>
   </section>
 

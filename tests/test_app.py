@@ -21,7 +21,7 @@ from app.price_model import PriceModel
 from scripts.init_db import DEMO_PROPERTIES, create_demo_database
 
 MODEL_READY = os.path.exists(Config.MODEL_PATH)
-LISTINGS = len(DEMO_PROPERTIES)       # 30 demo listings
+LISTINGS = len(DEMO_PROPERTIES)       # 60 demo listings
 NEW_ID = LISTINGS + 1                 # id of the first listing a test adds
 
 
@@ -58,16 +58,88 @@ class SystemTests(unittest.TestCase):
         self.assertEqual(self.result_count("/properties/"), LISTINGS)
 
     def test_fr2_filters(self):
-        self.assertEqual(self.result_count("/properties/?district=Schwabing"), 3)
-        self.assertEqual(self.result_count("/properties/?type=house"), 5)
-        self.assertEqual(self.result_count("/properties/?min_rooms=5"), 7)
-        self.assertEqual(self.result_count("/properties/?min_price=500000&max_price=800000"), 9)
+        self.assertEqual(self.result_count("/properties/?district=Schwabing"), 6)
+        self.assertEqual(self.result_count("/properties/?type=house"), 11)
+        self.assertEqual(self.result_count("/properties/?min_rooms=5"), 13)
+        self.assertEqual(self.result_count("/properties/?min_price=500000&max_price=800000"), 15)
         self.assertEqual(self.result_count("/properties/?city=munich"), LISTINGS)  # case-insensitive
-        self.assertEqual(self.result_count("/properties/?district=Giesing&type=apartment"), 2)
+        self.assertEqual(self.result_count("/properties/?district=Giesing&type=apartment"), 3)
+
+    def card_prices(self, url):
+        html = self.client.get(url).get_data(as_text=True)
+        return [int(x.replace(",", "")) for x in re.findall(r'class="card-price">€ ([\d,]+)', html)]
 
     def test_fr2_sorting(self):
-        html = self.client.get("/properties/?sort=price_desc").get_data(as_text=True)
-        self.assertLess(html.index("Penthouse with Alps view"), html.index("Compact studio"))
+        prices = self.card_prices("/properties/?sort=price_desc")
+        self.assertEqual(prices, sorted(prices, reverse=True))
+        self.assertEqual(prices[0], max(p[8] for p in DEMO_PROPERTIES))
+        prices = self.card_prices("/properties/?sort=price_asc&page=2")
+        self.assertEqual(prices, sorted(prices))
+
+    def test_keyword_search(self):
+        self.assertEqual(self.result_count("/properties/?q=garden"), 13)
+        self.assertEqual(self.result_count("/properties/?q=garden&type=house"), 9)
+        self.assertEqual(self.result_count("/properties/?q=Amalienstraße"), 1)    # address
+        self.assertEqual(self.result_count("/properties/?q=GARDEN+garage"), 2)    # every word must match
+        self.assertEqual(self.result_count("/properties/?q=%25"), 0)              # "%" is text, not a wildcard
+        self.assertEqual(self.result_count("/properties/?q=_"), 0)
+        self.assertEqual(self.result_count("/properties/?q=x'+OR+'1'='1"), 0)
+
+    def test_filter_chips_remove_one_filter(self):
+        html = self.client.get("/properties/?q=garden&type=house&page=2").get_data(as_text=True)
+        self.assertIn("“garden”", html)
+        self.assertIn('href="/properties/?type=house"', html)     # remove the words, keep the type
+        self.assertIn('href="/properties/?q=garden"', html)       # remove the type, keep the words
+
+    def test_results_are_split_into_pages(self):
+        html = self.client.get("/properties/").get_data(as_text=True)
+        self.assertEqual(html.count('class="card"'), 12)
+        self.assertIn("showing 1 to 12", html)
+        self.assertIn('href="/properties/?page=5"', html)
+        html = self.client.get("/properties/?page=5").get_data(as_text=True)
+        self.assertIn(f"showing 49 to {LISTINGS}", html)
+        seen = set()
+        for page in range(1, 6):
+            html = self.client.get(f"/properties/?page={page}").get_data(as_text=True)
+            seen.update(re.findall(r'class="card" href="/properties/(\d+)"', html))
+        self.assertEqual(len(seen), LISTINGS)                   # every listing on exactly one page
+        self.assertEqual(self.client.get("/properties/?page=99").status_code, 200)
+        self.assertEqual(self.client.get("/properties/?page=abc").status_code, 200)
+
+    def test_save_listings(self):
+        self.assertIn("You have not saved any listings yet",
+                      self.client.get("/properties/saved").get_data(as_text=True))
+        result = self.client.post("/properties/4/save", headers={"X-Requested-With": "fetch"}).get_json()
+        self.assertEqual(result, {"saved": True, "count": 1})
+        self.client.post("/properties/9/save", data={"next": "/properties/?type=house"})
+        html = self.client.get("/properties/saved").get_data(as_text=True)
+        self.assertIn("Penthouse with Alps view", html)
+        self.assertLess(html.index("Townhouse close to the park"), html.index("Penthouse with Alps view"))
+        result = self.client.post("/properties/4/save", headers={"X-Requested-With": "fetch"}).get_json()
+        self.assertEqual(result, {"saved": False, "count": 1})    # a second click removes it
+        self.assertEqual(self.client.post("/properties/999/save").status_code, 404)
+
+    def test_save_only_redirects_to_this_site(self):
+        response = self.client.post("/properties/4/save", data={"next": "/properties/?type=house"})
+        self.assertTrue(response.headers["Location"].endswith("/properties/?type=house"))
+        for bad in ["https://evil.example", "//evil.example", ""]:
+            response = self.client.post("/properties/4/save", data={"next": bad})
+            self.assertTrue(response.headers["Location"].endswith("/properties/4"))
+
+    def test_monthly_payment(self):
+        from app.finance import monthly_payment, payment_plan
+        self.assertAlmostEqual(monthly_payment(973000, 3.8, 20), 5794, delta=1)
+        self.assertAlmostEqual(monthly_payment(120000, 0, 10), 1000)
+        self.assertEqual(monthly_payment(0, 3.8, 25), 0)
+        plan = payment_plan(1000000, deposit=20)
+        self.assertEqual(plan["loan"], 800000)
+        self.assertAlmostEqual(plan["cash_needed"], 200000 + 90700)   # deposit + 9.07% costs
+
+    def test_payment_calculator_is_shown(self):
+        html = self.client.get("/properties/2").get_data(as_text=True)
+        self.assertIn('id="payment" data-price="1390000"', html)
+        self.assertIn("per month", html)
+        self.assertIn("Property transfer tax", html)
 
     def test_fr2_invalid_input_is_ignored(self):
         response = self.client.get("/properties/?min_price=abc&type=castle&sort=DROP+TABLE")
@@ -476,7 +548,7 @@ class SystemTests(unittest.TestCase):
         html = self.client.get("/properties/map").get_data(as_text=True)
         self.assertIn(f"{LISTINGS} listings in Munich", html)
         html = self.client.get("/properties/map?type=house").get_data(as_text=True)
-        self.assertIn("5 listings in Munich", html)
+        self.assertIn("11 listings in Munich", html)
 
     def test_method_beats_baseline_on_real_sales(self):
         from ml.evaluate_real_data import load_ames, run

@@ -72,6 +72,14 @@ def search_properties(filters):
     """Each filled-in filter adds one WHERE condition and one parameter."""
     conditions, params = [], []
 
+    if filters.get("q"):
+        # Words anywhere in the title, description, address or district
+        # "%" and "_" are wildcards in LIKE, so they are escaped to be searched as text
+        for word in filters["q"].split()[:5]:
+            word = word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            conditions.append("(" + " OR ".join(f"{column} LIKE ? ESCAPE '\\'" for column in
+                              ("title", "description", "address", "district")) + ")")
+            params.extend(["%" + word + "%"] * 4)
     if filters.get("city"):
         conditions.append("city = ? COLLATE NOCASE")
         params.append(filters["city"])
@@ -140,6 +148,15 @@ def get_stats():
                   COUNT(DISTINCT district)                             AS districts
            FROM properties"""
     ).fetchone()
+
+
+def get_properties_by_ids(ids):
+    """The listings with these ids; one "?" per id, so the values never enter the SQL text."""
+    ids = [int(i) for i in ids]
+    if not ids:
+        return []
+    marks = ", ".join("?" * len(ids))
+    return get_db().execute(f"SELECT * FROM properties WHERE id IN ({marks})", ids).fetchall()
 
 
 def latest_listings(limit=6):

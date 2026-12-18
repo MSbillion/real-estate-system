@@ -22,6 +22,8 @@
            {% if here.startswith("estimate.") %}class="active"{% endif %}>Price estimate</a>
         <a href="{{ url_for('statistics.statistics') }}"
            {% if here in ("statistics.statistics", "statistics.dataset", "statistics.train") %}class="active"{% endif %}>Statistics</a>
+        <a href="{{ url_for('properties.saved_list') }}"
+           {% if here == "properties.saved_list" %}class="active"{% endif %}>Saved <span id="saved-count" class="count"{% if not saved_ids %} hidden{% endif %}>{{ saved_ids|length }}</span></a>
         {% if g.user %}
           <a href="{{ url_for('properties.manage') }}"
              {% if here == "properties.manage" %}class="active"{% endif %}>Manage listings</a>
@@ -74,6 +76,7 @@
       </div>
     </div>
   </footer>
+  <script src="{{ url_for('static', filename='js/save.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

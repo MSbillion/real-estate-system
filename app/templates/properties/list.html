@@ -1,11 +1,14 @@
 {% extends "base.html" %}
-{% from "_macros.html" import listing_card %}
+{% from "_macros.html" import listing_card with context %}
 {% block title %}Search{% endblock %}
 {% block content %}
   <h1>Search properties</h1>
 
   {# GET, so a search can be bookmarked and the back button works #}
   <form method="get" class="filters panel">
+    <label class="filter-search">Search words
+      <input type="search" name="q" value="{{ filters.q }}" placeholder="e.g. balcony, garden, Isar, Altbau">
+    </label>
     <label>City
       <select name="city">
         <option value="">Any</option>
@@ -60,15 +63,37 @@
     </div>
   </form>
 
-  <p class="muted">{{ properties|length }} result{{ "" if properties|length == 1 else "s" }} ·
-     <a href="{{ url_for('properties.map_view') }}{{ '?' ~ request.query_string.decode() if request.query_string }}">Show on map</a></p>
+  {% if chips %}
+    <div class="chips">
+      {% for text, link in chips %}
+        <a class="chip" href="{{ link }}" title="Remove this filter">{{ text }} <span aria-hidden="true">×</span></a>
+      {% endfor %}
+      <a class="chip-clear" href="{{ url_for('properties.list_properties') }}">Clear all</a>
+    </div>
+  {% endif %}
+
+  <div class="results-bar">
+    <p class="muted">{{ total }} result{{ "" if total == 1 else "s" }}
+      {% if pages > 1 %}· showing {{ (page - 1) * 12 + 1 }} to {{ (page - 1) * 12 + properties|length }}{% endif %}</p>
+    <a class="btn btn-small btn-secondary" href="{{ url_for('properties.map_view', **page_args) }}">Show on map</a>
+  </div>
 
   {% if properties %}
     <div class="cards">
       {% for p in properties %}
-        {{ listing_card(p, status_labels) }}
+        {{ listing_card(p) }}
       {% endfor %}
     </div>
+    {% if pages > 1 %}
+      <nav class="pagination" aria-label="Result pages">
+        {% if page > 1 %}<a href="{{ url_for('properties.list_properties', page=page - 1, **page_args) }}">← Previous</a>{% endif %}
+        {% for n in range(1, pages + 1) %}
+          {% if n == page %}<span class="current">{{ n }}</span>
+          {% else %}<a href="{{ url_for('properties.list_properties', page=n, **page_args) }}">{{ n }}</a>{% endif %}
+        {% endfor %}
+        {% if page < pages %}<a href="{{ url_for('properties.list_properties', page=page + 1, **page_args) }}">Next →</a>{% endif %}
+      </nav>
+    {% endif %}
   {% else %}
     <p class="panel">No properties match your search. Try removing some filters.</p>
   {% endif %}

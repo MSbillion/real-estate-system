@@ -10,20 +10,22 @@
     <a class="active" href="{{ url_for('statistics.price_map') }}">3D price map</a>
   </div>
   <h1>Munich property prices in 3D</h1>
-  <p class="muted">Each column is a district. The taller and redder it is, the higher the average
-     price per m² in the training data of the AI model. Drag with the right mouse button
-     (or Ctrl + drag) to tilt and turn the map, and click a column or a district in the list.</p>
+  <p class="muted">Each district is raised in its real shape: the taller and redder it is, the higher
+     the average price per m² in the training data of the AI model. Point at a district for its figures,
+     click it to fly there, and drag with the right mouse button (or Ctrl + drag) to tilt and turn the map.</p>
 
   <div class="price-map-layout">
     <div class="price-map-wrap">
       <div id="price-map" class="map price-map"
-           data-districts='{{ districts|tojson }}' data-listings='{{ listings|tojson }}'>
+           data-districts='{{ districts|tojson }}' data-listings='{{ listings|tojson }}'
+           data-shapes="{{ url_for('static', filename='data/munich_districts.geojson') }}">
         <p class="map-offline">The 3D map needs an internet connection to load. The same
            figures are on the <a href="{{ url_for('statistics.statistics') }}">statistics page</a>.</p>
       </div>
       <div class="map-controls">
         <button type="button" class="btn btn-small" id="toggle-rotate">Rotate</button>
         <button type="button" class="btn btn-small btn-secondary" id="toggle-pitch">Flat view</button>
+        <button type="button" class="btn btn-small btn-secondary" id="reset-view">Whole city</button>
         <label class="check"><input type="checkbox" id="toggle-listings"> Show listings</label>
       </div>
       <div class="price-legend">
@@ -42,8 +44,9 @@
         {% endfor %}
       </ol>
       <p class="muted small">Based on {{ districts|sum(attribute='count') }} properties of the
-         training dataset. Columns stand at the district centre, they do not show the district's shape.
-         Map data © OpenStreetMap contributors.</p>
+         training dataset. Schwabing and Giesing each cover two official city districts; city districts
+         that are not in the dataset stay flat. District shapes and map data © OpenStreetMap contributors (ODbL),
+         map style OpenFreeMap.</p>
     </aside>
   </div>
 {% endblock %}

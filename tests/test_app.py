@@ -18,9 +18,11 @@ import unittest
 from config import Config
 from app import create_app
 from app.price_model import PriceModel
-from scripts.init_db import create_demo_database
+from scripts.init_db import DEMO_PROPERTIES, create_demo_database
 
 MODEL_READY = os.path.exists(Config.MODEL_PATH)
+LISTINGS = len(DEMO_PROPERTIES)       # 30 demo listings
+NEW_ID = LISTINGS + 1                 # id of the first listing a test adds
 
 
 class TestConfig(Config):
@@ -53,15 +55,15 @@ class SystemTests(unittest.TestCase):
 
     # ---------- FR-1 / FR-2: browse, search and filter ----------
     def test_fr1_browse_all_listings(self):
-        self.assertEqual(self.result_count("/properties/"), 10)
+        self.assertEqual(self.result_count("/properties/"), LISTINGS)
 
     def test_fr2_filters(self):
-        self.assertEqual(self.result_count("/properties/?district=Schwabing"), 1)
-        self.assertEqual(self.result_count("/properties/?type=house"), 2)
-        self.assertEqual(self.result_count("/properties/?min_rooms=5"), 3)
-        self.assertEqual(self.result_count("/properties/?min_price=500000&max_price=800000"), 3)
-        self.assertEqual(self.result_count("/properties/?city=munich"), 10)  # case-insensitive
-        self.assertEqual(self.result_count("/properties/?district=Giesing&type=apartment"), 1)
+        self.assertEqual(self.result_count("/properties/?district=Schwabing"), 3)
+        self.assertEqual(self.result_count("/properties/?type=house"), 5)
+        self.assertEqual(self.result_count("/properties/?min_rooms=5"), 7)
+        self.assertEqual(self.result_count("/properties/?min_price=500000&max_price=800000"), 9)
+        self.assertEqual(self.result_count("/properties/?city=munich"), LISTINGS)  # case-insensitive
+        self.assertEqual(self.result_count("/properties/?district=Giesing&type=apartment"), 2)
 
     def test_fr2_sorting(self):
         html = self.client.get("/properties/?sort=price_desc").get_data(as_text=True)
@@ -73,7 +75,7 @@ class SystemTests(unittest.TestCase):
 
     def test_nfr3_sql_injection_has_no_effect(self):
         self.assertEqual(self.result_count("/properties/?city=x'+OR+'1'='1"), 0)
-        self.assertEqual(self.result_count("/properties/"), 10)
+        self.assertEqual(self.result_count("/properties/"), LISTINGS)
 
     # ---------- FR-3 / NFR-7: details and missing records ----------
     def test_fr3_details_page(self):
@@ -254,7 +256,7 @@ class SystemTests(unittest.TestCase):
     def test_fr11_estimate_saved_with_new_listing(self):
         self.login()
         self.client.post("/properties/new", data=self.valid_property())
-        html = self.client.get("/properties/11").get_data(as_text=True)
+        html = self.client.get(f"/properties/{NEW_ID}").get_data(as_text=True)
         self.assertRegex(html, r'class="price estimate">€ \d{3},\d{3}')
 
     # ---------- FR-5 / FR-10: enquiries ----------
@@ -319,8 +321,8 @@ class SystemTests(unittest.TestCase):
     def test_fr7_add_listing(self):
         self.login("agent", "agent123")
         response = self.client.post("/properties/new", data=self.valid_property())
-        self.assertIn("/properties/11", response.headers["Location"])
-        html = self.client.get("/properties/11").get_data(as_text=True)
+        self.assertIn(f"/properties/{NEW_ID}", response.headers["Location"])
+        html = self.client.get(f"/properties/{NEW_ID}").get_data(as_text=True)
         self.assertIn("Munich", html)                         # "munich" -> "Munich"
         self.assertIn("agent", html)
 
@@ -332,7 +334,7 @@ class SystemTests(unittest.TestCase):
         for message in ["Title is required", "Price must be", "Rooms must be",
                         "Choose a district", "Year must be"]:
             self.assertIn(message, html)
-        self.assertEqual(self.result_count("/properties/"), 10)
+        self.assertEqual(self.result_count("/properties/"), LISTINGS)
 
     def test_fr8_edit_own_listing(self):
         self.login("agent", "agent123")
@@ -444,11 +446,37 @@ class SystemTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
 
     # ---------- Map ----------
+    def test_home_page(self):
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertIn('action="/properties/"', html)             # search form
+        self.assertIn("Newest listings", html)
+        self.assertIn("/properties/?district=Altstadt", html)   # district tiles
+        self.assertIn("Average AI error", html)
+        self.assertEqual(html.count('class="property-art"'), len(re.findall(r'class="card"', html)))
+
+    @unittest.skipUnless(MODEL_READY, "model not trained")
+    def test_home_page_deals_are_below_the_estimate(self):
+        with self.app.app_context():
+            from app import db
+            deals = db.best_deals()
+            latest = db.latest_listings()
+        self.assertTrue(deals)
+        for p in deals:
+            self.assertEqual(p["status"], "for_sale")
+            self.assertLess(p["price"], p["estimated_price"])
+        self.assertEqual([p["diff"] for p in deals], sorted(p["diff"] for p in deals))
+        self.assertEqual(len(latest), 6)
+        self.assertTrue(all(p["status"] == "for_sale" for p in latest))
+
+    def test_menu_marks_the_current_page(self):
+        html = self.client.get("/estimate/").get_data(as_text=True)
+        self.assertRegex(html, r'href="/estimate/"\s*class="active"')
+
     def test_map_uses_search_filters(self):
         html = self.client.get("/properties/map").get_data(as_text=True)
-        self.assertIn("10 listings in Munich", html)
+        self.assertIn(f"{LISTINGS} listings in Munich", html)
         html = self.client.get("/properties/map?type=house").get_data(as_text=True)
-        self.assertIn("2 listings in Munich", html)
+        self.assertIn("5 listings in Munich", html)
 
     def test_method_beats_baseline_on_real_sales(self):
         from ml.evaluate_real_data import load_ames, run

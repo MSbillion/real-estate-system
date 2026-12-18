@@ -1,19 +1,128 @@
 {% extends "base.html" %}
+{% from "_macros.html" import listing_card %}
 {% block title %}Home{% endblock %}
 {% block content %}
   <section class="hero">
-    <h1>Find your home in Munich</h1>
-    <p>Search listings across {{ stats.districts }} districts, and check every asking
-       price against an independent AI estimate.</p>
-    <div class="hero-actions">
-      <a class="btn" href="{{ url_for('properties.list_properties') }}">Search properties</a>
-      <a class="btn btn-secondary" href="{{ url_for('estimate.estimate') }}">Estimate a price</a>
+    <div class="hero-text">
+      <p class="hero-kicker">Homes for sale in Munich</p>
+      <h1>Find your home, and know if the price is fair</h1>
+      <p>Search {{ stats.total }} listings across {{ stats.districts }} districts. Every asking
+         price is checked against an AI estimate trained on Munich property data.</p>
+    </div>
+
+    <form class="hero-search" action="{{ url_for('properties.list_properties') }}" method="get">
+      <label>District
+        <select name="district">
+          <option value="">Any district</option>
+          {% for d in districts %}<option>{{ d }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Type
+        <select name="type">
+          <option value="">Any type</option>
+          {% for t in property_types %}<option value="{{ t }}">{{ t|capitalize }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Rooms
+        <select name="min_rooms">
+          <option value="">Any</option>
+          {% for r in range(1, 6) %}<option value="{{ r }}">{{ r }}+</option>{% endfor %}
+        </select>
+      </label>
+      <label>Max price
+        <select name="max_price">
+          <option value="">No limit</option>
+          {% for limit in [400000, 600000, 800000, 1000000, 1500000, 2000000] %}
+            <option value="{{ limit }}">{{ limit|euro }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="btn" type="submit">Search</button>
+    </form>
+
+    <div class="quick-links">
+      <a href="{{ url_for('properties.list_properties', type='house') }}">Houses</a>
+      <a href="{{ url_for('properties.list_properties', type='penthouse') }}">Penthouses</a>
+      <a href="{{ url_for('properties.list_properties', type='studio') }}">Studios</a>
+      <a href="{{ url_for('properties.list_properties', sort='price_asc') }}">Cheapest first</a>
+      <a href="{{ url_for('properties.list_properties', min_rooms=4) }}">4+ rooms</a>
+      <a href="{{ url_for('properties.map_view') }}">On the map</a>
     </div>
   </section>
 
   <section class="stats">
     <div class="stat"><strong>{{ stats.total }}</strong><span>Listings</span></div>
-    <div class="stat"><strong>{{ stats.for_sale }}</strong><span>For sale</span></div>
-    <div class="stat"><strong>{{ stats.sold }}</strong><span>Sold</span></div>
+    <div class="stat"><strong>{{ stats.for_sale }}</strong><span>For sale now</span></div>
+    <div class="stat"><strong>{{ stats.districts }}</strong><span>Districts</span></div>
+    <div class="stat">
+      <strong>{{ "%.1f"|format(accuracy) ~ "%" if accuracy else "n/a" }}</strong>
+      <span>Average AI error</span>
+    </div>
+  </section>
+
+  {% if deals %}
+  <section class="home-section">
+    <div class="section-head">
+      <h2>Priced below the AI estimate</h2>
+      <a href="{{ url_for('properties.list_properties', sort='price_asc') }}">See all listings →</a>
+    </div>
+    <p class="muted">These asking prices are lower than what the model expects for a similar property.
+       It is worth a closer look, though a low price can also have a reason the data does not show.</p>
+    <div class="cards">
+      {% for p in deals %}{{ listing_card(p, status_labels) }}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="home-section">
+    <div class="section-head">
+      <h2>Newest listings</h2>
+      <a href="{{ url_for('properties.list_properties') }}">All {{ stats.total }} listings →</a>
+    </div>
+    <div class="cards">
+      {% for p in latest %}{{ listing_card(p, status_labels) }}{% endfor %}
+    </div>
+  </section>
+
+  <section class="home-section">
+    <div class="section-head">
+      <h2>Browse by district</h2>
+      <a href="{{ url_for('statistics.price_map') }}">Open the 3D price map →</a>
+    </div>
+    <div class="district-tiles">
+      {% for row in district_rows %}
+        <a class="district-tile" href="{{ url_for('properties.list_properties', district=row.district) }}">
+          <strong>{{ row.district }}</strong>
+          <span>{{ row.listings }} listing{{ "" if row.listings == 1 else "s" }}</span>
+          <span class="muted">{{ row.per_sqm|euro }} per m²</span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="home-section">
+    <h2>What you can do here</h2>
+    <div class="features">
+      <a class="feature" href="{{ url_for('estimate.estimate') }}">
+        <span class="feature-icon">€</span>
+        <strong>Estimate a price</strong>
+        <span>Enter a property and see what it is worth, why, and how the price changes with the sliders.</span>
+      </a>
+      <a class="feature" href="{{ url_for('statistics.price_map') }}">
+        <span class="feature-icon">▲</span>
+        <strong>3D price map</strong>
+        <span>Every district raised by its price per m², on a real map of the city.</span>
+      </a>
+      <a class="feature" href="{{ url_for('statistics.statistics') }}">
+        <span class="feature-icon">%</span>
+        <strong>Market statistics</strong>
+        <span>Prices by district and type, and how accurate the AI model is.</span>
+      </a>
+      <a class="feature" href="{{ url_for('auth.login') }}">
+        <span class="feature-icon">✓</span>
+        <strong>For agents</strong>
+        <span>Log in to add and edit listings and answer enquiries from buyers.</span>
+      </a>
+    </div>
   </section>
 {% endblock %}

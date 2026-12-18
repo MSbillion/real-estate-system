@@ -142,6 +142,30 @@ def get_stats():
     ).fetchone()
 
 
+def latest_listings(limit=6):
+    """Newest listings that are still for sale, for the home page."""
+    return get_db().execute(
+        """SELECT * FROM properties WHERE status = 'for_sale'
+           ORDER BY created_at DESC, id DESC LIMIT ?""", (limit,)).fetchall()
+
+
+def best_deals(limit=3):
+    """For-sale listings whose asking price is furthest below the AI estimate."""
+    return get_db().execute(
+        """SELECT *, (price - estimated_price) * 100.0 / estimated_price AS diff
+           FROM properties
+           WHERE status = 'for_sale' AND estimated_price > 0 AND price < estimated_price
+           ORDER BY diff LIMIT ?""", (limit,)).fetchall()
+
+
+def district_summary():
+    """Number of listings and average asking price per m² in each district."""
+    return get_db().execute(
+        """SELECT district, COUNT(*) AS listings,
+                  ROUND(AVG(price / area_sqm)) AS per_sqm
+           FROM properties GROUP BY district ORDER BY per_sqm DESC""").fetchall()
+
+
 def insert_property(data, user_id):
     db = get_db()
     cursor = db.execute(

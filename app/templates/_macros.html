@@ -66,3 +66,77 @@
   </div>
   {% endif %}
 {% endmacro %}
+
+
+{# A simple drawing per property type, shown until listings have real photos #}
+{% macro property_art(type) %}
+  <svg class="property-art" viewBox="0 0 200 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <circle cx="160" cy="22" r="9" fill="#fff" opacity="0.5"/>
+    <g fill="#fff" opacity="0.18">
+      <rect x="8" y="52" width="22" height="48"/><rect x="34" y="40" width="16" height="60"/>
+      <rect x="150" y="46" width="20" height="54"/><rect x="174" y="58" width="22" height="42"/>
+    </g>
+    <g fill="#fff">
+    {% if type == "house" %}
+      <path d="M62 60 100 32l38 28v40H62z"/>
+      <g fill="currentColor" opacity="0.55">
+        <rect x="93" y="76" width="14" height="24"/><rect x="72" y="66" width="13" height="11"/>
+        <rect x="115" y="66" width="13" height="11"/><rect x="95" y="49" width="10" height="9"/>
+      </g>
+    {% elif type == "penthouse" %}
+      <rect x="72" y="30" width="56" height="70"/>
+      <rect x="66" y="26" width="68" height="5"/><rect x="80" y="14" width="32" height="13"/>
+      <g fill="currentColor" opacity="0.55">
+        <rect x="84" y="18" width="24" height="6"/>
+        {% for row in range(4) %}{% for col in range(3) %}
+          <rect x="{{ 80 + col * 15 }}" y="{{ 38 + row * 14 }}" width="10" height="8"/>
+        {% endfor %}{% endfor %}
+        <rect x="94" y="91" width="12" height="9"/>
+      </g>
+    {% elif type == "studio" %}
+      <rect x="76" y="54" width="48" height="46"/><rect x="72" y="50" width="56" height="5"/>
+      <g fill="currentColor" opacity="0.55">
+        <rect x="84" y="62" width="32" height="16"/><rect x="94" y="84" width="12" height="16"/>
+      </g>
+    {% else %}
+      <rect x="64" y="38" width="72" height="62"/><rect x="60" y="34" width="80" height="5"/>
+      <g fill="currentColor" opacity="0.55">
+        {% for row in range(3) %}{% for col in range(4) %}
+          <rect x="{{ 71 + col * 16 }}" y="{{ 45 + row * 14 }}" width="10" height="8"/>
+        {% endfor %}{% endfor %}
+        <rect x="93" y="88" width="14" height="12"/>
+      </g>
+    {% endif %}
+    </g>
+    <g fill="#fff" opacity="0.35">
+      <circle cx="46" cy="88" r="8"/><rect x="45" y="92" width="2" height="8"/>
+      <circle cx="150" cy="86" r="10"/><rect x="149" y="92" width="2" height="8"/>
+    </g>
+  </svg>
+{% endmacro %}
+
+
+{# One listing card, used on the search page and the home page #}
+{% macro listing_card(p, status_labels) %}
+  <a class="card" href="{{ url_for('properties.detail', property_id=p.id) }}">
+    <div class="card-photo type-{{ p.property_type }}">
+      {{ property_art(p.property_type) }}
+      <span class="status status-{{ p.status }}">{{ status_labels[p.status] }}</span>
+      <span class="card-type">{{ p.property_type|capitalize }}</span>
+    </div>
+    <div class="card-body">
+      <p class="card-location">{{ p.district }}, {{ p.city }}</p>
+      <h2 class="card-title">{{ p.title }}</h2>
+      <p class="card-facts">
+        <span>{{ p.area_sqm|num }} m²</span>
+        <span>{{ p.rooms }} room{{ "" if p.rooms == 1 else "s" }}</span>
+        <span>Built {{ p.year_built }}</span>
+      </p>
+      <div class="card-prices">
+        <p class="card-price">{{ p.price|euro }}</p>
+        {% if p.estimated_price %}<p class="card-estimate">AI {{ p.estimated_price|euro }}</p>{% endif %}
+      </div>
+      {{ price_comparison(p.price, p.estimated_price) }}
+    </div>
+  </a>
+{% endmacro %}

@@ -12,19 +12,26 @@
   <header class="site-header">
     <nav class="nav container">
       <a class="brand" href="{{ url_for('main.index') }}">Munich<span>Homes</span></a>
+      {% set here = request.endpoint or "" %}
       <div class="nav-links">
-        <a href="{{ url_for('properties.list_properties') }}">Search</a>
-        <a href="{{ url_for('properties.map_view') }}">Map</a>
-        <a href="{{ url_for('estimate.estimate') }}">Price estimate</a>
-        <a href="{{ url_for('statistics.statistics') }}">Statistics</a>
+        <a href="{{ url_for('properties.list_properties') }}"
+           {% if here in ("properties.list_properties", "properties.detail") %}class="active"{% endif %}>Search</a>
+        <a href="{{ url_for('properties.map_view') }}"
+           {% if here in ("properties.map_view", "statistics.price_map") %}class="active"{% endif %}>Map</a>
+        <a href="{{ url_for('estimate.estimate') }}"
+           {% if here.startswith("estimate.") %}class="active"{% endif %}>Price estimate</a>
+        <a href="{{ url_for('statistics.statistics') }}"
+           {% if here in ("statistics.statistics", "statistics.dataset", "statistics.train") %}class="active"{% endif %}>Statistics</a>
         {% if g.user %}
-          <a href="{{ url_for('properties.manage') }}">Manage listings</a>
-          <a href="{{ url_for('enquiries.list_enquiries') }}">Enquiries{% if new_enquiries %} <span class="count">{{ new_enquiries }}</span>{% endif %}</a>
+          <a href="{{ url_for('properties.manage') }}"
+             {% if here == "properties.manage" %}class="active"{% endif %}>Manage listings</a>
+          <a href="{{ url_for('enquiries.list_enquiries') }}"
+             {% if here.startswith("enquiries.") %}class="active"{% endif %}>Enquiries{% if new_enquiries %} <span class="count">{{ new_enquiries }}</span>{% endif %}</a>
           <a class="btn btn-small" href="{{ url_for('properties.create') }}">+ Add property</a>
           <span class="nav-user">{{ g.user.username }} ({{ g.user.role }})</span>
           <a href="{{ url_for('auth.logout') }}">Log out</a>
         {% else %}
-          <a href="{{ url_for('auth.login') }}">Agent login</a>
+          <a class="btn btn-small btn-secondary nav-login" href="{{ url_for('auth.login') }}">Agent login</a>
         {% endif %}
       </div>
     </nav>
@@ -38,8 +45,34 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="site-footer container">
-    Real Estate Search and Sales Management System · Final project
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <p class="brand">Munich<span>Homes</span></p>
+        <p>Real Estate Search and Sales Management System with AI price estimation. Final project.</p>
+      </div>
+      <div>
+        <strong>Buy</strong>
+        <a href="{{ url_for('properties.list_properties') }}">Search listings</a>
+        <a href="{{ url_for('properties.map_view') }}">Listings map</a>
+        <a href="{{ url_for('statistics.price_map') }}">3D price map</a>
+      </div>
+      <div>
+        <strong>Prices</strong>
+        <a href="{{ url_for('estimate.estimate') }}">Estimate a price</a>
+        <a href="{{ url_for('statistics.statistics') }}">Market statistics</a>
+        <a href="{{ url_for('statistics.dataset') }}">Training data</a>
+      </div>
+      <div>
+        <strong>Agents</strong>
+        {% if g.user %}
+          <a href="{{ url_for('properties.manage') }}">Manage listings</a>
+          <a href="{{ url_for('enquiries.list_enquiries') }}">Enquiries</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}">Agent login</a>
+        {% endif %}
+      </div>
+    </div>
   </footer>
   {% block scripts %}{% endblock %}
 </body>
